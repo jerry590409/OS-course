@@ -1,0 +1,2360 @@
+<!DOCTYPE html>
+<html lang="zh-Hant" class="scroll-smooth">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>OS_EDU // 作業系統互動教學網 (Ch.05 - Ch.07)</title>
+    <!-- 引入 Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- 引入 Google Fonts：Inter 與 JetBrains Mono (終端機風格字體) -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'Noto Sans TC', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    },
+                    colors: {
+                        osBg: '#0b1120',
+                        osPanel: '#111827',
+                        osCard: '#1e293b',
+                        osBorder: '#334155',
+                    }
+                }
+            }
+        };
+    </script>
+    <style>
+        /* 自訂捲軸與電腦視窗質感 */
+        ::-webkit-scrollbar { width: 8px; height: 8px; }
+        ::-webkit-scrollbar-track { background: #0b1120; }
+        ::-webkit-scrollbar-thumb { background: #334155; border-radius: 4px; }
+        ::-webkit-scrollbar-thumb:hover { background: #38bdf8; }
+
+        .os-window {
+            background: rgba(17, 24, 39, 0.9);
+            border: 1px solid #334155;
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
+            backdrop-filter: blur(12px);
+        }
+        .os-grid-bg {
+            background-image:
+                linear-gradient(to right, rgba(56, 189, 248, 0.04) 1px, transparent 1px),
+                linear-gradient(to bottom, rgba(56, 189, 248, 0.04) 1px, transparent 1px);
+            background-size: 36px 36px;
+        }
+        /* 翻轉小卡互動效果 */
+        .flip-card-inner {
+            transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+            transform-style: preserve-3d;
+        }
+        .flip-card.flipped .flip-card-inner {
+            transform: rotateY(180deg);
+        }
+        .flip-front, .flip-back {
+            backface-visibility: hidden;
+            -webkit-backface-visibility: hidden;
+        }
+        .flip-back {
+            transform: rotateY(180deg);
+        }
+        /* 導覽列自動高亮樣式 */
+        .nav-link-active {
+            background-color: rgba(56, 189, 248, 0.18);
+            color: #38bdf8 !important;
+            border-color: rgba(56, 189, 248, 0.45) !important;
+        }
+    </style>
+</head>
+<body id="top" class="bg-osBg text-slate-100 font-sans os-grid-bg min-h-screen flex flex-col selection:bg-sky-500/30 selection:text-sky-200">
+
+    <!-- ==================== 頂部系統任務列 (Sticky Navbar) ==================== -->
+    <header class="sticky top-0 z-50 bg-osPanel/90 backdrop-blur-md border-b border-osBorder">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex items-center justify-between h-16 gap-3">
+                <!-- 左側：OS 系統標誌 + 章節切換下拉選單 -->
+                <div class="flex items-center gap-3 min-w-0">
+                    <div class="flex items-center gap-2 shrink-0">
+                        <span class="w-3 h-3 rounded-full bg-rose-500 inline-block"></span>
+                        <span class="w-3 h-3 rounded-full bg-amber-400 inline-block"></span>
+                        <span class="w-3 h-3 rounded-full bg-emerald-400 inline-block"></span>
+                    </div>
+                    <span class="hidden sm:inline-block font-mono text-xs font-bold text-sky-400 tracking-wider border border-sky-500/30 bg-sky-500/10 px-2 py-0.5 rounded">OS_EDU</span>
+                    <select id="chapterSelect" onchange="handleChapterSwitch(this)"
+                        class="bg-osCard text-slate-100 text-xs sm:text-sm font-mono border border-osBorder hover:border-sky-400/60 rounded-lg px-2.5 py-1.5 pr-7 focus:outline-none focus:ring-2 focus:ring-sky-500/50 transition cursor-pointer max-w-[210px] sm:max-w-none truncate">
+                        <option value="index">🏠 課程總首頁 (規劃中)</option>
+                        <option value="ch01">Ch.01 作業系統概論 (規劃中)</option>
+                        <option value="ch02">Ch.02 行程管理 (規劃中)</option>
+                        <option value="ch03">Ch.03 行程同步與死結 (規劃中)</option>
+                        <option value="ch04">Ch.04 記憶體管理 (規劃中)</option>
+                        <option value="ch05" selected>Ch.05 虛擬記憶體 ✅</option>
+                        <option value="ch06">Ch.06 檔案系統管理 ✅</option>
+                        <option value="ch07">Ch.07 裝置管理 ✅</option>
+                    </select>
+                </div>
+
+                <!-- 中央/右側：五大區塊快速跳轉 (桌面版，含 ScrollSpy 自動高亮) -->
+                <nav class="hidden lg:flex items-center gap-1.5" aria-label="章節區塊導覽">
+                    <a href="#section-notes" data-section="section-notes" class="nav-spy-link px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-300 border border-transparent hover:text-sky-300 hover:bg-osCard/70 transition">📌 重點整理</a>
+                    <a href="#section-mindmap" data-section="section-mindmap" class="nav-spy-link px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-300 border border-transparent hover:text-sky-300 hover:bg-osCard/70 transition">🧠 心智圖</a>
+                    <a href="#section-audio" data-section="section-audio" class="nav-spy-link px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-300 border border-transparent hover:text-sky-300 hover:bg-osCard/70 transition">🎧 用聽的</a>
+                    <a href="#section-warmup" data-section="section-warmup" class="nav-spy-link px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-300 border border-transparent hover:text-sky-300 hover:bg-osCard/70 transition">⚡ 牛刀小試</a>
+                    <a href="#section-exam" data-section="section-exam" class="nav-spy-link px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-300 border border-transparent hover:text-sky-300 hover:bg-osCard/70 transition">📝 課後測驗</a>
+                </nav>
+
+                <!-- 右側：系統時間與手機版選單鈕 -->
+                <div class="flex items-center gap-2 shrink-0">
+                    <div id="sysClock" class="hidden sm:block font-mono text-xs text-slate-400 bg-osBg/80 border border-osBorder px-2.5 py-1 rounded-lg">00:00:00</div>
+                    <button id="mobileMenuBtn" onclick="toggleMobileMenu()" class="lg:hidden p-2 rounded-lg bg-osCard border border-osBorder text-slate-200 hover:border-sky-400 transition" aria-label="開啟導覽選單">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16"/>
+                        </svg>
+                    </button>
+                </div>
+            </div>
+
+            <!-- 手機版下拉導覽列 -->
+            <div id="mobileMenu" class="hidden lg:hidden pb-3 pt-1 border-t border-osBorder/60">
+                <div class="grid grid-cols-2 sm:grid-cols-5 gap-2">
+                    <a href="#section-notes" onclick="closeMobileMenu()" data-section="section-notes" class="nav-spy-link text-center px-3 py-2 rounded-lg text-xs font-semibold text-slate-300 border border-osBorder/60 bg-osCard/50">📌 重點整理</a>
+                    <a href="#section-mindmap" onclick="closeMobileMenu()" data-section="section-mindmap" class="nav-spy-link text-center px-3 py-2 rounded-lg text-xs font-semibold text-slate-300 border border-osBorder/60 bg-osCard/50">🧠 心智圖</a>
+                    <a href="#section-audio" onclick="closeMobileMenu()" data-section="section-audio" class="nav-spy-link text-center px-3 py-2 rounded-lg text-xs font-semibold text-slate-300 border border-osBorder/60 bg-osCard/50">🎧 用聽的</a>
+                    <a href="#section-warmup" onclick="closeMobileMenu()" data-section="section-warmup" class="nav-spy-link text-center px-3 py-2 rounded-lg text-xs font-semibold text-slate-300 border border-osBorder/60 bg-osCard/50">⚡ 牛刀小試</a>
+                    <a href="#section-exam" onclick="closeMobileMenu()" data-section="section-exam" class="nav-spy-link text-center px-3 py-2 rounded-lg text-xs font-semibold text-slate-300 border border-osBorder/60 bg-osCard/50 col-span-2 sm:col-span-1">📝 課後測驗</a>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- ==================== 主要內容區 ==================== -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-12">
+
+        <!-- Hero 終端機視窗 (動態渲染) -->
+        <section id="heroSection" class="os-window rounded-2xl overflow-hidden"></section>
+
+        <!-- 區塊 1：重點整理 + 生活化互動小卡 -->
+        <section id="section-notes" class="scroll-mt-24 space-y-6">
+            <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-2">
+                <div>
+                    <div class="font-mono text-xs text-sky-400">MODULE 01 // CORE CONCEPTS</div>
+                    <h2 class="text-2xl sm:text-3xl font-extrabold text-white mt-1">📌 重點整理與互動模擬</h2>
+                </div>
+                <span class="font-mono text-xs text-slate-400">點擊下方分頁切換核心單元</span>
+            </div>
+
+            <!-- 重點分頁按鈕與內容容器 -->
+            <div class="os-window rounded-2xl p-5 sm:p-6 space-y-5">
+                <div id="noteTabButtons" class="flex flex-wrap gap-2 border-b border-osBorder pb-4"></div>
+                <div id="noteTabContent"></div>
+            </div>
+
+            <!-- 生活化互動翻卡 -->
+            <div class="space-y-3">
+                <div class="flex items-center justify-between">
+                    <h3 class="text-lg font-bold text-emerald-300 flex items-center gap-2">
+                        <span>💡 生活化情境思考（點擊卡片翻看解答）</span>
+                    </h3>
+                    <span class="font-mono text-xs text-slate-400 hidden sm:inline">CLICK CARD TO FLIP</span>
+                </div>
+                <div id="scenarioCardsGrid" class="grid sm:grid-cols-2 lg:grid-cols-4 gap-4"></div>
+            </div>
+        </section>
+
+        <!-- 區塊 2：互動心智圖 -->
+        <section id="section-mindmap" class="scroll-mt-24 space-y-5">
+            <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+                <div>
+                    <div class="font-mono text-xs text-amber-400">MODULE 02 // KNOWLEDGE GRAPH</div>
+                    <h2 class="text-2xl sm:text-3xl font-extrabold text-white mt-1">🧠 互動式知識心智圖</h2>
+                </div>
+                <div class="flex items-center gap-2">
+                    <button onclick="toggleAllMindmap(true)" class="px-3.5 py-1.5 rounded-lg bg-osCard hover:bg-slate-700 text-sky-300 border border-osBorder text-xs font-mono transition">＋ 全部展開</button>
+                    <button onclick="toggleAllMindmap(false)" class="px-3.5 py-1.5 rounded-lg bg-osCard hover:bg-slate-700 text-slate-300 border border-osBorder text-xs font-mono transition">－ 全部收合</button>
+                </div>
+            </div>
+            <div id="mindmapContainer" class="os-window rounded-2xl p-5 sm:p-6"></div>
+        </section>
+
+        <!-- 區塊 3：用聽的（NotebookLM 語音摘要播放器） -->
+        <section id="section-audio" class="scroll-mt-24 space-y-5">
+            <div>
+                <div class="font-mono text-xs text-emerald-400">MODULE 03 // AUDIO OVERVIEW</div>
+                <h2 class="text-2xl sm:text-3xl font-extrabold text-white mt-1">🎧 用聽的：NotebookLM 語音摘要</h2>
+            </div>
+            <div id="audioContainer" class="os-window rounded-2xl p-5 sm:p-6"></div>
+        </section>
+
+        <!-- 區塊 4：牛刀小試（10 題即時觀念檢測） -->
+        <section id="section-warmup" class="scroll-mt-24 space-y-5">
+            <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+                <div>
+                    <div class="font-mono text-xs text-sky-400">MODULE 04 // QUICK CHECK (10 QUESTIONS)</div>
+                    <h2 class="text-2xl sm:text-3xl font-extrabold text-white mt-1">⚡ 牛刀小試（上課觀念即時測）</h2>
+                </div>
+                <div class="flex items-center gap-2">
+                    <span id="warmupScoreBadge" class="font-mono text-xs px-3 py-1.5 rounded-lg bg-osCard border border-osBorder text-slate-300">尚未評分</span>
+                    <button onclick="resetWarmup()" class="px-3.5 py-1.5 rounded-lg bg-osCard hover:bg-slate-700 text-slate-300 border border-osBorder text-xs font-mono transition">↻ 重新作答</button>
+                </div>
+            </div>
+            <div id="warmupContainer" class="space-y-4"></div>
+            <div class="flex flex-wrap items-center justify-between gap-4 os-window rounded-2xl p-5">
+                <div id="warmupResultMsg" class="text-sm text-slate-300">完成作答後，點擊右側按鈕立即自動計分並顯示每題詳解！</div>
+                <button onclick="gradeWarmup()" class="px-6 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-bold text-sm transition shadow-lg shadow-emerald-500/20">✔ 交卷並檢視詳解</button>
+            </div>
+        </section>
+
+        <!-- 區塊 5：課後測驗（進階選擇 + 經典計算簡答） -->
+        <section id="section-exam" class="scroll-mt-24 space-y-6">
+            <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-3">
+                <div>
+                    <div class="font-mono text-xs text-indigo-400">MODULE 05 // CHAPTER ASSESSMENT</div>
+                    <h2 class="text-2xl sm:text-3xl font-extrabold text-white mt-1">📝 課後測驗（進階選擇＋經典計算）</h2>
+                </div>
+                <div class="flex items-center gap-2">
+                    <span id="examScoreBadge" class="font-mono text-xs px-3 py-1.5 rounded-lg bg-osCard border border-osBorder text-slate-300">進階選擇尚未評分</span>
+                    <button onclick="resetExam()" class="px-3.5 py-1.5 rounded-lg bg-osCard hover:bg-slate-700 text-slate-300 border border-osBorder text-xs font-mono transition">↻ 重測選擇題</button>
+                </div>
+            </div>
+
+            <!-- 進階選擇題 -->
+            <div class="space-y-4">
+                <div class="flex items-center justify-between">
+                    <h3 class="text-lg font-bold text-sky-300">Part A. 進階選擇題（6 題）</h3>
+                    <span id="examMcDesc" class="text-xs text-slate-400 hidden sm:inline"></span>
+                </div>
+                <div id="examMcContainer" class="space-y-4"></div>
+                <div class="flex flex-wrap items-center justify-between gap-4 os-window rounded-2xl p-5">
+                    <div id="examResultMsg" class="text-sm text-slate-300">作答完 6 題進階選擇題後，點擊交卷核對解析。</div>
+                    <button onclick="gradeExam()" class="px-6 py-2.5 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-bold text-sm transition shadow-lg shadow-sky-500/20">✔ 批改進階選擇題</button>
+                </div>
+            </div>
+
+            <!-- 經典計算與簡答題 -->
+            <div class="space-y-4 pt-2">
+                <h3 class="text-lg font-bold text-amber-300">Part B. 經典計算與申論題（點擊展開完整詳解）</h3>
+                <div id="examSaContainer" class="grid md:grid-cols-2 gap-4"></div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- ==================== 頁尾 (Footer) ==================== -->
+    <footer class="border-t border-osBorder bg-osPanel/80 py-8 mt-12">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-400 font-mono">
+            <div id="footerChapterInfo">115 作業系統互動教學網 // 已整合 Ch.05 ～ Ch.07 (標準模板 v2.2)</div>
+            <div class="flex items-center gap-4 flex-wrap">
+                <button onclick="switchChapterQuick('ch05')" class="text-sky-400 hover:underline">Ch.05 虛擬記憶體</button>
+                <button onclick="switchChapterQuick('ch06')" class="text-sky-400 hover:underline">Ch.06 檔案系統</button>
+                <button onclick="switchChapterQuick('ch07')" class="text-sky-400 hover:underline">Ch.07 裝置管理</button>
+                <a href="#top" class="text-emerald-400 hover:underline">↑ 回到頂部</a>
+            </div>
+        </div>
+    </footer>
+
+    <!-- 系統提示訊息條 (Toast，取代 alert) -->
+    <div id="toastBox" class="fixed bottom-5 right-5 z-50 hidden max-w-sm bg-osCard border border-sky-400/50 text-slate-100 px-4 py-3 rounded-xl shadow-2xl text-xs sm:text-sm font-medium flex items-center gap-2.5">
+        <span class="text-sky-400 font-mono font-bold">[SYS]</span>
+        <span id="toastText"></span>
+    </div>
+
+    <script>
+        /* =========================================================
+           0. 狀態管理與系統工具函式
+           ========================================================= */
+        let currentChapterId = 'ch05';
+        let toastTimer = null;
+
+        function updateClock() {
+            const el = document.getElementById('sysClock');
+            if (!el) return;
+            const now = new Date();
+            el.textContent = now.toTimeString().slice(0, 8);
+        }
+        setInterval(updateClock, 1000);
+        updateClock();
+
+        function showToast(msg) {
+            const box = document.getElementById('toastBox');
+            const text = document.getElementById('toastText');
+            if (!box || !text) return;
+            text.textContent = msg;
+            box.classList.remove('hidden');
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => box.classList.add('hidden'), 3200);
+        }
+
+        function toggleMobileMenu() {
+            const menu = document.getElementById('mobileMenu');
+            if (menu) menu.classList.toggle('hidden');
+        }
+
+        function closeMobileMenu() {
+            const menu = document.getElementById('mobileMenu');
+            if (menu) menu.classList.add('hidden');
+        }
+
+        /* =========================================================
+           1. 多章節完整教學資料庫 (Ch.05 + Ch.06 + Ch.07)
+           ========================================================= */
+        const CHAPTER_DATA = {
+            /* -------------------- 第 5 章：虛擬記憶體 -------------------- */
+            ch05: {
+                id: 'ch05',
+                code: 'CH.05',
+                shortTitle: '第 5 章：虛擬記憶體',
+                terminalPath: 'root@os-kernel:~/chapters/ch05_virtual_memory.sh',
+                badgeText: 'CHAPTER 05 • VIRTUAL MEMORY',
+                title: '第 5 章：虛擬記憶體',
+                description: '將邏輯位址空間與實體主記憶體容量完全解耦，讓大型程式不必完整載入也能高效執行。本章深入探討 <strong class="text-sky-300">需求分頁與分頁錯誤六步驟</strong>、<strong class="text-sky-300">FIFO / OPT / LRU / Clock 頁面替換演算法</strong>、<strong class="text-sky-300">貝萊迪異常與頁框配置</strong>，以及 <strong class="text-sky-300">輾轉現象（Thrashing）與工作集防制模型</strong>。',
+                inventory: [
+                    ['[01] 核心單元重點', '5 大模組', 'text-emerald-400'],
+                    ['[02] 頁面替換模擬器', '即時演算', 'text-sky-400'],
+                    ['[03] 互動心智圖', '可展開/收合', 'text-amber-400'],
+                    ['[04] 牛刀小試題庫', '10 題 / 自動計分', 'text-emerald-400'],
+                    ['[05] 課後進階測驗', '選擇 + 計算詳解', 'text-sky-400']
+                ],
+                noteTabs: [
+                    {
+                        id: 'ch05-tab-1',
+                        label: '5-1 基本概念與需求分頁',
+                        html: `
+                            <div class="grid md:grid-cols-2 gap-6">
+                                <div class="bg-osCard/70 border border-osBorder rounded-xl p-5 space-y-3">
+                                    <h3 class="text-lg font-bold text-sky-300 flex items-center gap-2">
+                                        <span class="font-mono text-xs bg-sky-500/20 px-2 py-0.5 rounded">01</span> 虛擬記憶體與需求分頁
+                                    </h3>
+                                    <ul class="space-y-2.5 text-sm text-slate-300">
+                                        <li><strong class="text-white">核心價值：</strong>提供連續且龐大的邏輯位址空間，程式未完全載入實體記憶體即可開始執行，並提升多工程度與函式庫共享。</li>
+                                        <li><strong class="text-white">Pager vs. Swapper：</strong>需求分頁由<span class="text-emerald-300">分頁程式（Pager）</span>搬移個別頁面；<span class="text-amber-300">置換程式（Swapper）</span>則是搬移整個行程。</li>
+                                        <li><strong class="text-white">純粹需求分頁（Pure Demand Paging）：</strong>行程啟動時完全不預先載入任何頁面，執行第 1 條指令即觸發 Page Fault 才載入。</li>
+                                        <li><strong class="text-white">有效/無效位元（Valid-Invalid Bit）：</strong><code class="text-emerald-300">v (1)</code> 表示合法且已在實體頁框；<code class="text-rose-400">i (0)</code> 表示不在記憶體中或非法位址，存取時觸發 <strong class="text-sky-300">Page Fault Trap</strong>。</li>
+                                    </ul>
+                                    <div class="bg-osBg p-3.5 rounded-lg border border-osBorder font-mono text-xs text-slate-200 space-y-1">
+                                        <div class="text-sky-400">有效記憶體存取時間 (EAT) 公式：</div>
+                                        <div>EAT = (1 - p) × ma + p × (Page Fault Time)</div>
+                                        <div class="text-slate-400">※ p 為分頁錯誤率，磁碟 I/O 比 RAM 慢百萬倍，故 p 必須極低！</div>
+                                    </div>
+                                </div>
+                                <div class="bg-osCard/70 border border-osBorder rounded-xl p-5 space-y-3">
+                                    <h3 class="text-lg font-bold text-emerald-300 flex items-center gap-2">
+                                        <span class="font-mono text-xs bg-emerald-500/20 px-2 py-0.5 rounded">02</span> 分頁錯誤（Page Fault）標準六步驟
+                                    </h3>
+                                    <div class="font-mono text-xs bg-osBg p-4 rounded-lg border border-osBorder space-y-1.5 text-slate-200">
+                                        <div class="p-2 rounded bg-sky-500/15 border border-sky-500/30"><strong class="text-sky-300">Step 1 檢查合法性：</strong>查 PCB 確認是否合法存取（非法則終止行程）</div>
+                                        <div class="p-2 rounded bg-indigo-500/15 border border-indigo-500/30"><strong class="text-indigo-300">Step 2 尋找空頁框：</strong>取空閒頁框；若無則執行頁面替換選出犧牲頁</div>
+                                        <div class="p-2 rounded bg-amber-500/15 border border-amber-500/30"><strong class="text-amber-300">Step 3 寫回磁碟（視 Dirty Bit）：</strong>若犧牲頁 Dirty Bit = 1 才寫回磁碟</div>
+                                        <div class="p-2 rounded bg-emerald-500/15 border border-emerald-500/30"><strong class="text-emerald-300">Step 4 載入目標頁：</strong>發起磁碟 I/O 將所需分頁讀入選定頁框</div>
+                                        <div class="p-2 rounded bg-teal-500/15 border border-teal-500/30"><strong class="text-teal-300">Step 5 更新分頁表：</strong>填入新頁框號，並將 Valid-Invalid Bit 改為 v</div>
+                                        <div class="p-2 rounded bg-slate-700/60 border border-slate-600"><strong class="text-white">Step 6 重啟指令：</strong>復原暫存器，重新執行（Restart）剛才被中斷的指令</div>
+                                    </div>
+                                </div>
+                            </div>
+                        `
+                    },
+                    {
+                        id: 'ch05-tab-2',
+                        label: '5-2 頁面替換演算法',
+                        html: `
+                            <div class="space-y-6">
+                                <div class="overflow-x-auto rounded-xl border border-osBorder">
+                                    <table class="w-full text-left text-sm">
+                                        <thead class="bg-osCard text-sky-300 font-mono text-xs">
+                                            <tr>
+                                                <th class="p-3.5">替換演算法</th>
+                                                <th class="p-3.5">淘汰原則</th>
+                                                <th class="p-3.5">貝萊迪異常</th>
+                                                <th class="p-3.5">特色與實務地位</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody class="divide-y divide-osBorder text-slate-300">
+                                            <tr>
+                                                <td class="p-3.5 font-bold text-amber-300">FIFO (先進先出)</td>
+                                                <td class="p-3.5">淘汰在記憶體停留最久者</td>
+                                                <td class="p-3.5 text-rose-400 font-bold">會發生！</td>
+                                                <td class="p-3.5">實作最簡單，但可能淘汰常用頁</td>
+                                            </tr>
+                                            <tr>
+                                                <td class="p-3.5 font-bold text-emerald-300">OPT (最佳替換)</td>
+                                                <td class="p-3.5">淘汰未來最長時間不會用到者</td>
+                                                <td class="p-3.5 text-emerald-400">不會 (Stack)</td>
+                                                <td class="p-3.5">理論最低錯誤率基準，無法預知未來</td>
+                                            </tr>
+                                            <tr>
+                                                <td class="p-3.5 font-bold text-sky-300">LRU (最近最少使用)</td>
+                                                <td class="p-3.5">淘汰過去最久未被存取者</td>
+                                                <td class="p-3.5 text-emerald-400">不會 (Stack)</td>
+                                                <td class="p-3.5">效果極佳，常以計數器/堆疊/老化(Aging)逼近</td>
+                                            </tr>
+                                            <tr>
+                                                <td class="p-3.5 font-bold text-indigo-300">Clock (時鐘/二次機會)</td>
+                                                <td class="p-3.5">環狀指標巡查 Reference Bit</td>
+                                                <td class="p-3.5 text-amber-300">可能發生</td>
+                                                <td class="p-3.5">位元為 1 則清 0 給機會，為 0 則淘汰；硬體開銷低</td>
+                                            </tr>
+                                            <tr>
+                                                <td class="p-3.5 font-bold text-teal-300">強化型二次機會</td>
+                                                <td class="p-3.5">同時看 (Reference, Dirty)</td>
+                                                <td class="p-3.5 text-amber-300">可能發生</td>
+                                                <td class="p-3.5">優先淘汰 <code class="text-emerald-300">(0, 0)</code> → (0, 1) → (1, 0) → (1, 1)</td>
+                                            </tr>
+                                        </tbody>
+                                    </table>
+                                </div>
+
+                                <!-- 互動式分頁替換演算法模擬器 -->
+                                <div class="bg-osBg border border-sky-500/30 rounded-xl p-5 space-y-4">
+                                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                                        <div>
+                                            <div class="font-mono text-xs text-sky-400">INTERACTIVE SIMULATOR // PAGE REPLACEMENT</div>
+                                            <h3 class="text-lg font-bold text-white">分頁替換演算法即時模擬器 (4 頁框經典題)</h3>
+                                            <p class="text-xs text-slate-400 mt-0.5">參照序列：<code class="text-sky-300">1, 2, 3, 4, 2, 1, 5, 6, 2, 1, 2, 3, 7, 6, 3, 2, 1, 2, 3</code>（初始 4 頁框全空）</p>
+                                        </div>
+                                        <div class="font-mono text-right bg-osCard px-3.5 py-2 rounded-lg border border-osBorder shrink-0">
+                                            <div class="text-xs text-slate-400">總分頁錯誤次數</div>
+                                            <div id="pageSimTotalFaults" class="text-xl font-bold text-rose-400">14 次</div>
+                                        </div>
+                                    </div>
+
+                                    <div class="flex flex-wrap gap-2 items-center">
+                                        <span class="text-xs font-mono text-slate-400">切換演算法：</span>
+                                        <button onclick="runPageSim('FIFO')" class="pagesim-btn px-3.5 py-1.5 rounded-lg font-mono text-xs font-bold bg-sky-500 text-slate-950" data-algo="FIFO">FIFO (先進先出)</button>
+                                        <button onclick="runPageSim('LRU')" class="pagesim-btn px-3.5 py-1.5 rounded-lg font-mono text-xs font-bold bg-osCard text-slate-300 border border-osBorder hover:border-sky-400" data-algo="LRU">LRU (最近最少用)</button>
+                                        <button onclick="runPageSim('OPT')" class="pagesim-btn px-3.5 py-1.5 rounded-lg font-mono text-xs font-bold bg-osCard text-slate-300 border border-osBorder hover:border-sky-400" data-algo="OPT">OPT (理論最佳)</button>
+                                    </div>
+
+                                    <div class="overflow-x-auto rounded-lg border border-osBorder bg-osPanel p-3">
+                                        <table id="pageSimTable" class="w-full text-center font-mono text-xs border-collapse"></table>
+                                    </div>
+
+                                    <div id="pageSimNote" class="text-xs sm:text-sm text-slate-300 bg-osCard/60 p-3.5 rounded-lg border border-osBorder"></div>
+                                </div>
+                            </div>
+                        `
+                    },
+                    {
+                        id: 'ch05-tab-3',
+                        label: '5-3 頁框配置與局部性',
+                        html: `
+                            <div class="grid md:grid-cols-2 gap-6">
+                                <div class="bg-osCard/70 border border-osBorder rounded-xl p-5 space-y-3 text-sm text-slate-300">
+                                    <h3 class="text-lg font-bold text-sky-300">頁框配置策略 (Frame Allocation)</h3>
+                                    <ul class="space-y-2.5">
+                                        <li><strong class="text-white">均等配置法 (Equal Allocation)：</strong>將 m 個可用頁框平均分給 n 個行程，每人分得 <code class="text-sky-300">m / n</code> 個，但忽略行程大小差異。</li>
+                                        <li><strong class="text-white">比例配置法 (Proportional Allocation)：</strong>依各行程虛擬空間大小 sᵢ 比例分配：<code class="text-emerald-300">aᵢ = (sᵢ / Σs) × m</code>。</li>
+                                        <li><strong class="text-white">全域替換 (Global Replacement)：</strong>行程可奪取其他行程的頁框，吞吐量較高，但單一行程異常易波及全系統，是 <strong class="text-rose-400">Thrashing</strong> 的溫床。</li>
+                                        <li><strong class="text-white">局部替換 (Local Replacement)：</strong>行程只能從自己擁有的頁框中淘汰，能有效隔離單一行程的效能影響。</li>
+                                    </ul>
+                                </div>
+                                <div class="bg-osCard/70 border border-osBorder rounded-xl p-5 space-y-3 text-sm text-slate-300">
+                                    <h3 class="text-lg font-bold text-emerald-300">局部性原則與硬體標記位元</h3>
+                                    <div class="space-y-2.5">
+                                        <div class="bg-osBg p-3.5 rounded-lg border border-sky-500/30">
+                                            <div class="font-bold text-sky-300">時間局部性 (Temporal Locality)</div>
+                                            <div class="text-xs text-slate-300 mt-1">短時間內反覆存取同一個記憶體位址（例如：<strong class="text-white">迴圈變數、常呼叫的副程式</strong>）。</div>
+                                        </div>
+                                        <div class="bg-osBg p-3.5 rounded-lg border border-emerald-500/30">
+                                            <div class="font-bold text-emerald-300">空間局部性 (Spatial Locality)</div>
+                                            <div class="text-xs text-slate-300 mt-1">存取某位址後，其相鄰位址很快也會被存取（例如：<strong class="text-white">循序陣列走訪、連續指令</strong>）。</div>
+                                        </div>
+                                        <div class="bg-osBg p-3.5 rounded-lg border border-amber-500/30 text-xs space-y-1">
+                                            <div><strong class="text-amber-300">Dirty Bit (修改位元)：</strong>標記是否曾被寫入；為 0 時淘汰免寫回磁碟。</div>
+                                            <div><strong class="text-rose-300">Lock / Pin Bit (鎖定位元)：</strong>禁止將正在進行 DMA I/O 的緩衝區頁面置換出記憶體。</div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        `
+                    },
+                    {
+                        id: 'ch05-tab-4',
+                        label: '5-4 輾轉現象與工作集',
+                        html: `
+                            <div class="grid md:grid-cols-2 gap-6">
+                                <div class="bg-osCard/70 border border-osBorder rounded-xl p-5 space-y-3 text-sm text-slate-300">
+                                    <h3 class="text-lg font-bold text-rose-400">輾轉現象 (Thrashing) 的成因與陷阱</h3>
+                                    <p>當行程分得的實體頁框數低於其活躍局部區域所需時，就會不斷發生 Page Fault，導致花在<strong class="text-white">分頁搬移（Paging I/O）</strong>的時間遠高於執行運算的時間。</p>
+                                    <div class="bg-osBg p-4 rounded-lg border border-rose-500/30 space-y-1.5 text-xs">
+                                        <div class="font-bold text-rose-300">⚠️ 系統崩潰的惡性循環：</div>
+                                        <div>1. 行程狂換頁 → CPU 閒置等 I/O → <strong class="text-white">CPU 使用率暴跌</strong></div>
+                                        <div>2. OS 誤以為工作太少 → <strong class="text-amber-300">調高多工程度（引進更多新行程）</strong></div>
+                                        <div>3. 頁框被更嚴重瓜分 → 換頁加劇 → CPU 使用率雪崩式歸零！</div>
+                                        <div class="text-emerald-300 pt-1">✅ 正確解法：調降多工程度，暫停（Suspend/Swap-out）部分行程！</div>
+                                    </div>
+                                </div>
+                                <div class="bg-osCard/70 border border-osBorder rounded-xl p-5 space-y-3 text-sm text-slate-300">
+                                    <h3 class="text-lg font-bold text-emerald-300">兩大 Thrashing 防制策略</h3>
+                                    <ul class="space-y-3">
+                                        <li>
+                                            <strong class="text-sky-300">1. 工作集模型 (Working-Set Model)：</strong>
+                                            <p class="text-xs mt-1 leading-relaxed">定義參數 Δ（工作集視窗），統計最近 Δ 次存取中不重複的頁面集合 <code class="text-white">WS(t, Δ)</code>，其大小為 <code class="text-white">WSSᵢ</code>。總需求 <code class="text-amber-300">D = Σ WSSᵢ</code>；若 <strong class="text-rose-300">D &gt; M（總頁框數）</strong>，立刻暫停部分行程釋放頁框。</p>
+                                        </li>
+                                        <li>
+                                            <strong class="text-emerald-300">2. 分頁錯誤頻率 (Page-Fault Frequency, PFF)：</strong>
+                                            <p class="text-xs mt-1 leading-relaxed">直接監控各行程的分頁錯誤率，設定上下限閥值：<br>• <span class="text-rose-300">高於上限</span> → 頁框嚴重不足，OS <strong class="text-white">增加配置頁框</strong>。<br>• <span class="text-sky-300">低於下限</span> → 頁框過剩，OS <strong class="text-white">主動回收頁框</strong>。</p>
+                                        </li>
+                                    </ul>
+                                </div>
+                            </div>
+                        `
+                    },
+                    {
+                        id: 'ch05-tab-5',
+                        label: '5-5 分頁表進階與 OS 實務',
+                        html: `
+                            <div class="grid md:grid-cols-2 gap-6">
+                                <div class="bg-osCard/70 border border-osBorder rounded-xl p-5 space-y-3 text-sm text-slate-300">
+                                    <h3 class="text-lg font-bold text-sky-300">巨量位址空間的分頁表管理</h3>
+                                    <ul class="space-y-2.5">
+                                        <li><strong class="text-white">多層式分頁表 (Multi-level Page Table)：</strong>將分頁表再分頁，避免在記憶體中配置連續且龐大的單層分頁表（例：32-bit 9+11+12 切割 → 頁面 4KB、空間 4GB）。</li>
+                                        <li><strong class="text-white">反轉分頁表 (Inverted Page Table)：</strong>全系統共用一張，項目數＝<span class="text-emerald-300">實體頁框總數</span>，以 <code class="text-amber-300">(PID, Page Number)</code> 區分不同行程的相同頁碼，大幅省下 64-bit 頁表空間。</li>
+                                        <li><strong class="text-white">TLB 加速：</strong>無 TLB 時需存取主記憶體 2 次（查頁表 + 讀資料）；加入 TLB 後，命中時僅需 1 次主記憶體存取。</li>
+                                    </ul>
+                                </div>
+                                <div class="bg-osCard/70 border border-osBorder rounded-xl p-5 space-y-3 text-sm text-slate-300">
+                                    <h3 class="text-lg font-bold text-emerald-300">實務機制：預先分頁、Linux 與 Windows</h3>
+                                    <ul class="space-y-2.5">
+                                        <li><strong class="text-white">預先分頁 (Prepaging)：</strong>行程換入時預先載入工作集頁面，避免啟動初期連續 Page Fault；但若猜中率低反而浪費 I/O。</li>
+                                        <li><strong class="text-white">Linux 分頁旗標：</strong>包含 Present (有效)、Accessed (參考)、Dirty (寫入時才設為 1)、Page Size (1 代表 4MB 巨型分頁)。</li>
+                                        <li><strong class="text-white">Windows 記憶體管理：</strong>單處理器用環狀二次機會、多處理器用局部 FIFO；當可用記憶體過低時，啟動 <span class="text-amber-300">自動工作集修剪（Automatic Working Set Trimming）</span> 回收超出最小額度的頁框。</li>
+                                    </ul>
+                                </div>
+                            </div>
+                        `
+                    }
+                ],
+                scenarioCards: [
+                    {
+                        tag: '5-1 需求分頁',
+                        title: '📖 期末考抱佛腳：整套百科全書搬上書桌嗎？',
+                        question: '圖書館有 100 冊百科全書（大型程式），但你書桌只能放 4 本（實體頁框）。作業系統是把 100 冊硬塞上書桌，還是用到哪一冊才去書架拿？',
+                        answer: '用到才拿（需求分頁 Demand Paging）',
+                        explain: '這就是虛擬記憶體的核心！透過「局部性原則」，程式任一時刻只會用到少數幾個頁面，其餘先打包放磁碟，存取時若 Valid-Invalid Bit = i 再觸發 Page Fault 載入。'
+                    },
+                    {
+                        tag: '5-2 髒位元 Dirty Bit',
+                        title: '📚 書桌滿了要收書：哪一本可以直接放回去？',
+                        question: '你向同學借了兩本書放在書桌：A 書你只用眼睛看完全沒寫字（Dirty=0）；B 書你在上面寫滿了重要筆記（Dirty=1）。現在書桌滿了要清位子，兩者的處理代價差在哪？',
+                        answer: 'A 書可直接覆蓋免寫回；B 書必須先存檔寫回磁碟',
+                        explain: 'Dirty Bit（修改位元）記錄頁面是否曾被寫入。若為 0，磁碟已有完全一致的複本，替換時直接覆蓋即可，省下一半的磁碟 I/O 時間！'
+                    },
+                    {
+                        tag: '5-2 貝萊迪異常',
+                        title: '🤯 換了更大的書桌，跑書架的次數反而變多？',
+                        question: '照理說分配給程式的實體頁框變多，分頁錯誤應該變少。但在哪一種演算法下，頁框從 3 個變 4 個，錯誤次數反而可能增加（Belady\'s Anomaly）？',
+                        answer: 'FIFO（先進先出演算法）',
+                        explain: 'FIFO 不具備「堆疊性質（Stack Algorithm）」，早進來卻常用的頁面反而先被踢掉；相對地，LRU 與 OPT 屬於堆疊演算法，數學上保證絕不會發生貝萊迪異常。'
+                    },
+                    {
+                        tag: '5-4 輾轉現象 Thrashing',
+                        title: '🏃 同時翻 10 本參考書，整晚都在跑書架！',
+                        question: '書桌只能放 2 本書，你卻同時寫 5 科作業，結果每寫一行就要跑去書架換書，整晚根本沒讀到字。這時再多開第 6 科作業能救你嗎？',
+                        answer: 'X（會更慘！這就是 Thrashing 輾轉現象）',
+                        explain: 'Thrashing 時 CPU 使用率暴跌是因為大家都在等磁碟換頁 I/O。若 OS 誤判又引進新行程只會雪上加霜，正確做法是暫停部分行程（調降多工程度），讓留下的行程有足夠頁框！'
+                    }
+                ],
+                mindmap: {
+                    title: '第 5 章 虛擬記憶體 (Virtual Memory)',
+                    badge: 'ROOT',
+                    children: [
+                        {
+                            title: '5-1 虛擬記憶體與需求分頁',
+                            badge: 'DEMAND',
+                            children: [
+                                { title: '邏輯與實體記憶體解耦；Pager (搬分頁) vs. Swapper (搬整個行程)' },
+                                { title: 'Valid-Invalid Bit：i 觸發 Page Fault Trap → 標準六步驟處理 → Restart 指令' },
+                                { title: '有效存取時間 EAT = (1 - p) × ma + p × (Page Fault Time)' }
+                            ]
+                        },
+                        {
+                            title: '5-2 頁面替換演算法',
+                            badge: 'ALGO',
+                            children: [
+                                { title: 'FIFO (會發生 Belady 異常)｜OPT (理論最佳基準)｜LRU (堆疊性質、無異常)' },
+                                { title: '逼近 LRU：Aging (老化位元組淘汰最小值)、Clock / Second-Chance (環狀參考位元)' },
+                                { title: '強化型二次機會 (R, D)：(0,0) 最優先淘汰；Dirty Bit 省 I/O、Lock Bit 防 DMA 換出' }
+                            ]
+                        },
+                        {
+                            title: '5-3 頁框配置與局部性原則',
+                            badge: 'FRAME',
+                            children: [
+                                { title: '配置法：均等配置 (Equal) vs. 比例配置 (Proportional: aᵢ = sᵢ/S × m)' },
+                                { title: '替換範圍：全域替換 (易引發 Thrashing) vs. 局部替換 (效能隔離)' },
+                                { title: '局部性原則：時間局部性 (迴圈反覆存取) vs. 空間局部性 (鄰近陣列存取)' }
+                            ]
+                        },
+                        {
+                            title: '5-4 輾轉現象與防制模型',
+                            badge: 'THRASH',
+                            children: [
+                                { title: 'Thrashing 症狀：CPU 使用率極低、磁碟 Paging I/O 極度頻繁 → 應調降多工程度' },
+                                { title: '工作集模型 (Working-Set)：總需求 D = Σ WSSᵢ > M 時暫停部分行程' },
+                                { title: '分頁錯誤頻率 (PFF)：高於上限增加頁框、低於下限回收頁框' }
+                            ]
+                        },
+                        {
+                            title: '5-5 分頁表進階與 OS 實務',
+                            badge: 'TABLE',
+                            children: [
+                                { title: '多層分頁表 (省連續空間)｜反轉分頁表 (全系統一張，以 PID + Page Number 搜尋)' },
+                                { title: 'TLB 加速與 Prepaging (預先分頁取決於猜中率)' },
+                                { title: 'Windows 自動工作集修剪 (Automatic Working Set Trimming) 與 Linux 旗標' }
+                            ]
+                        }
+                    ]
+                },
+                audio: {
+                    ep: 'OS PODCAST // EP.05',
+                    title: '第 5 章 虛擬記憶體：雙人對談語音導讀',
+                    filename: 'ch05_audio.m4a',
+                    showNotes: [
+                        '為何 16GB RAM 卻能跑動 50GB 的大型遊戲與多工軟體？揭開需求分頁與 Page Fault 六步驟的運作秘密。',
+                        'FIFO 為什麼會出現反直覺的「貝萊迪異常」？比較 OPT、LRU 與硬體最愛的 Clock 時鐘演算法。',
+                        '解析系統效能雪崩的元兇「Thrashing 輾轉現象」，以及作業系統如何用工作集模型（D > M）緊急煞車。',
+                        '從 TLB、多層分頁表到反轉分頁表：現代 Linux 與 Windows 核心管理虛擬記憶體的實戰設計。'
+                    ]
+                },
+                warmupQuestions: [
+                    {
+                        type: '是非題',
+                        q: '在需求分頁（Demand Paging）機制中，當行程存取的頁面其有效/無效位元（Valid-Invalid bit）為無效（i）時，CPU 就會引發分頁錯誤陷阱（Page Fault Trap）。',
+                        options: ['O (正確)', 'X (錯誤)'],
+                        answer: 0,
+                        explain: '標記為 i 代表該邏輯頁面目前不在實體記憶體中（或屬於非法位址），硬體會發出 Page Fault 交由作業系統處理。'
+                    },
+                    {
+                        type: '是非題',
+                        q: '虛擬記憶體技術允許程式的邏輯位址空間大於實體記憶體容量，因此程式在未完全載入實體記憶體的情況下也能開始執行。',
+                        options: ['O (正確)', 'X (錯誤)'],
+                        answer: 0,
+                        explain: '這正是虛擬記憶體的核心價值——將邏輯位址與實體位址解耦，只載入當前需要的頁面。'
+                    },
+                    {
+                        type: '是非題',
+                        q: '「髒位元（Dirty Bit / Modify Bit）」主要用來標記該頁面在記憶體期間是否曾被讀取過。',
+                        options: ['O (正確)', 'X (錯誤)'],
+                        answer: 1,
+                        explain: '髒位元是用來標記頁面是否被「寫入/修改（Written/Modified）」過。若為 0 表示未曾修改，淘汰時可直接覆蓋而不需寫回磁碟。'
+                    },
+                    {
+                        type: '是非題',
+                        q: '貝萊迪異常（Belady\'s Anomaly）是指「分配給行程的頁框數量增加，分頁錯誤次數反而增加」的現象，此現象在 LRU 演算法中也可能發生。',
+                        options: ['O (正確)', 'X (錯誤)'],
+                        answer: 1,
+                        explain: 'LRU 屬於堆疊演算法（Stack Algorithm），數學上保證絕不會發生貝萊迪異常；貝萊迪異常主要發生在 FIFO 等非堆疊演算法中。'
+                    },
+                    {
+                        type: '是非題',
+                        q: '當系統發生輾轉現象（Thrashing）且 CPU 使用率降到極低時，作業系統最正確的處置方式是立刻引進更多新行程來提高多工程度。',
+                        options: ['O (正確)', 'X (錯誤)'],
+                        answer: 1,
+                        explain: 'Thrashing 時 CPU 使用率低是因為大家都在等磁碟 I/O 搬分頁。若再引進新行程會進一步瓜分頁框，使系統更崩潰；正確做法是調降多工程度並暫停部分行程。'
+                    },
+                    {
+                        type: '選擇題',
+                        q: '在所有頁面替換演算法中，能夠達到「理論上最低分頁錯誤率」，但因為需要預知未來而無法在真實系統中實現的是哪一種演算法？',
+                        options: ['(A) 先進先出演算法（FIFO）', '(B) 最近最少使用演算法（LRU）', '(C) 最佳頁面替換演算法（OPT）', '(D) 最少使用次數演算法（LFU）'],
+                        answer: 2,
+                        explain: 'OPT 演算法淘汰「未來最長時間內不會被使用」的頁面，是理論效能基準（Benchmark），實務上無法預知未來存取序列。'
+                    },
+                    {
+                        type: '選擇題',
+                        q: '時鐘演算法（Clock Algorithm）是利用環狀佇列與指標，來實作下列哪一個演算法的低開銷版本？',
+                        options: ['(A) 二次機會演算法（Second-Chance Algorithm）', '(B) 最佳演算法（OPT）', '(C) 最常使用演算法（MFU）', '(D) 純粹先進先出演算法（Pure FIFO）'],
+                        answer: 0,
+                        explain: '時鐘演算法透過硬體參考位元（Reference Bit）與環狀指標巡檢，有效率地實作二次機會機制。'
+                    },
+                    {
+                        type: '選擇題',
+                        q: '下列哪一種記憶體存取特性，說明了「程式在短時間內反覆存取同一段指令或迴圈變數」的行為？',
+                        options: ['(A) 空間局部性（Spatial Locality）', '(B) 時間局部性（Temporal Locality）', '(C) 外部碎屑性（External Fragmentation）', '(D) 全域隨機性（Global Randomness）'],
+                        answer: 1,
+                        explain: '短時間內反覆存取同一個記憶體位置稱為「時間局部性」；存取鄰近位址則為「空間局部性」。'
+                    },
+                    {
+                        type: '選擇題',
+                        q: '強化型二次機會演算法同時檢查 (Reference Bit, Dirty Bit)。當系統需要挑選一個頁面置換出記憶體時，下列哪一種類型的頁面擁有「最高優先權」被淘汰？',
+                        options: [
+                            '(A) (0, 0)：最近未被使用，且未被修改',
+                            '(B) (0, 1)：最近未被使用，但曾被修改',
+                            '(C) (1, 0)：最近曾被使用，但未被修改',
+                            '(D) (1, 1)：最近曾被使用，且曾被修改'
+                        ],
+                        answer: 0,
+                        explain: '(0, 0) 代表最近沒用到，且內容與硬碟一致不必寫回，替換成本最低，因此優先被挑選。'
+                    },
+                    {
+                        type: '選擇題',
+                        q: '防制輾轉現象（Thrashing）的工作集模型（Working-Set Model）中，若所有執行中行程的工作集大小總和 D = Σ WSSᵢ 大於實體可用頁框總數 M（即 D > M），作業系統應該怎麼做？',
+                        options: [
+                            '(A) 將所有頁框清空並重新開機',
+                            '(B) 暫停（Suspend / Swap-out）一個或多個行程，釋放頁框給其餘行程使用',
+                            '(C) 強制關閉虛擬記憶體功能',
+                            '(D) 將工作集視窗設為 0'
+                        ],
+                        answer: 1,
+                        explain: '當總需求 D > M 時代表記憶體已無法滿足各行程當前的活躍局部區域，必須暫停部分行程並釋放頁框，確保留下來的行程有足夠頁框順暢執行。'
+                    }
+                ],
+                examMcDesc: '本區涵蓋 EAT 有效存取時間、老化演算法、多層/反轉分頁表與 Windows 實務等進階考題',
+                examMcQuestions: [
+                    {
+                        q: '假設實體記憶體存取時間為 25 ns，處理一次分頁錯誤的代價為 25 ms（25,000,000 ns）。若系統分頁錯誤率為 0.001（每 1000 次存取失敗 1 次），其有效記憶體存取時間（EAT）約為多少？',
+                        options: ['(A) 50 ns', '(B) 25,025 ns（約 25 μs）', '(C) 250,000 ns', '(D) 25 ms'],
+                        answer: 1,
+                        explain: 'EAT = (1 - 0.001) × 25 ns + 0.001 × 25,000,000 ns = 24.975 + 25,000 ≈ 25,025 ns。'
+                    },
+                    {
+                        q: 'LRU 的老化演算法（Aging Algorithm）為每個頁框配置 8 個位元的參考位元組。當需要進行頁面替換時，演算法會優先挑選下列哪一個二進位數值的頁面予以淘汰？',
+                        options: ['(A) 11000000', '(B) 10001000', '(C) 01000000', '(D) 00001111'],
+                        answer: 3,
+                        explain: '數值換算：(A)=192、(B)=136、(C)=64、(D)=15。老化演算法淘汰二進位無號整數最小者，代表最近最久未被存取。'
+                    },
+                    {
+                        q: '某 32 位元系統採用兩層式分頁法，邏輯位址分割為：外層分頁表索引 9 位元、內層分頁表索引 11 位元、其餘為頁位移量（Page Offset）。請問該系統的頁面大小與邏輯位址空間大小各為多少？',
+                        options: ['(A) 頁面大小 4KB，位址空間 4GB', '(B) 頁面大小 2KB，位址空間 2GB', '(C) 頁面大小 4KB，位址空間 2GB', '(D) 頁面大小 8KB，位址空間 4GB'],
+                        answer: 0,
+                        explain: '頁位移位元數 = 32 - 9 - 11 = 12 bits → 頁面大小 = 2¹² Bytes = 4KB；32 位元邏輯位址空間 = 2³² Bytes = 4GB。'
+                    },
+                    {
+                        q: '假設某系統頁面大小為 4KB（4096 Bytes）。若行程程式碼為 32768 Bytes、資料為 16386 Bytes、堆疊為 15870 Bytes，各區段獨立對齊分頁配置，該行程總共需要佔用幾個頁面？',
+                        options: ['(A) 14 個', '(B) 16 個', '(C) 17 個', '(D) 18 個'],
+                        answer: 2,
+                        explain: '程式碼：32768 / 4096 = 8 頁；資料：ceil(16386 / 4096) = 5 頁；堆疊：ceil(15870 / 4096) = 4 頁。總計 8 + 5 + 4 = 17 個分頁。'
+                    },
+                    {
+                        q: '在反轉分頁表（Inverted Page Table）中，若多個行程共用相同的邏輯頁碼（如 Page 0），系統如何區分它們所屬的行程？',
+                        options: [
+                            '(A) 透過增加多層分頁目錄',
+                            '(B) 在反轉分頁表項目中額外加入行程識別碼（PID）',
+                            '(C) 強制要求所有行程具有不同的邏輯頁碼範圍',
+                            '(D) 透過髒位元進行標示'
+                        ],
+                        answer: 1,
+                        explain: '反轉分頁表全系統共享一張，使用 (PID, Page Number) 作為搜尋鍵，避免不同行程的相同虛擬頁碼混淆。'
+                    },
+                    {
+                        q: '在 Windows 作業系統中，若系統可用實體記憶體低於一定臨界值時，記憶體管理員會啟動何種機制來修剪各行程佔用的頁框？',
+                        options: [
+                            '(A) 貝萊迪修剪（Belady Trimming）',
+                            '(B) 自動工作集修剪（Automatic Working Set Trimming）',
+                            '(C) 預先分頁擴張（Prepaging Expansion）',
+                            '(D) 強制鎖定機制（Mandatory Locking）'
+                        ],
+                        answer: 1,
+                        explain: '當空閒記憶體低於閥值時，Windows 會啟動 Automatic Working Set Trimming，將超出最小保證額度（WS Minimum）的頁框回收。'
+                    }
+                ],
+                examSaQuestions: [
+                    {
+                        title: '【經典計算題 1】有效記憶體存取時間（EAT）容忍度推導',
+                        prompt: '假設記憶體存取時間為 a = 20 ns，處理一次分頁錯誤的平均時間為 t = 20 ms（20,000,000 ns）：\n(1) 請寫出需求分頁系統中，有效存取時間（EAT）與分頁錯誤率 p 的公式。\n(2) 若要求分頁錯誤造成的效能降幅不得超過 10%（即 EAT ≤ 1.1a），請問分頁錯誤率 p 最高只能容忍為多少？',
+                        solution: '(1) 計算公式：\n• EAT = (1 - p) × a + p × (t + a) = a + p × t\n• 代入數值：EAT = 20 + p × 20,000,000 (ns)\n\n(2) 容忍度計算：\n• 要求 EAT ≤ 1.1 × 20 = 22 ns\n• 20 + p × 20,000,000 ≤ 22 → p × 20,000,000 ≤ 2\n• p ≤ 2 / 20,000,000 = 10⁻⁷ = 0.00001%\n▶ 結論：每一千萬次記憶體存取，最多只能發生 1 次分頁錯誤！'
+                    },
+                    {
+                        title: '【經典演算題 2】分頁替換演算法手動追蹤（FIFO vs. LRU）',
+                        prompt: '某行程可使用 4 個實體頁框（初始全空），頁面參照序列如下：\n1, 2, 3, 4, 2, 1, 5, 6, 2, 1, 2, 3, 7, 6, 3, 2, 1, 2, 3\n請分別計算採用 (1) FIFO 與 (2) LRU 演算法所發生的分頁錯誤（Page Fault）總次數。',
+                        solution: '(1) FIFO 演算法（4 頁框）：\n• 1,2,3,4 (4次F) → 2,1 (Hit) → 5換1, 6換2, 2換3, 1換4 (4次F) → 2 (Hit) → 3換5, 7換6, 6換2 (3次F) → 3 (Hit) → 2換1, 1換3 (2次F) → 2 (Hit) → 3換7 (1次F)\n▶ FIFO 總分頁錯誤次數：14 次。\n\n(2) LRU 演算法（4 頁框，淘汰最久未存取者）：\n• 1,2,3,4 (4次F) → 2,1 (Hit) → 5換3, 6換4 (2次F) → 2,1,2 (Hit) → 3換5, 7換6, 6換1 (3次F) → 3,2 (Hit) → 1換7 (1次F) → 2,3 (Hit)\n▶ LRU 總分頁錯誤次數：10 次。\n（小提示：可回到上方「5-2 分頁替換模擬器」逐格核對！）'
+                    },
+                    {
+                        title: '【環狀佇列實戰題 3】時鐘演算法（Clock Algorithm）指標追蹤',
+                        prompt: '目前環狀佇列共有 5 個頁框，順時針排列為：頁面 12 (R=1)、頁面 15 (R=0)、頁面 8 (R=0)、頁面 77 (R=1)、頁面 18 (R=0)，指標正指向「頁面 12」。當新頁面 22 與 33 依序進入時：\n(1) 哪兩個舊頁面會被依序替換？\n(2) 完成後指標最終指向哪一頁？各頁最終參考位元為何？',
+                        solution: '演算步驟：\n• 新頁面 22 進入：指標指 12 (R=1) → 清為 0 並前移至 15；指 15 (R=0) → 替換為 22 (R 設為 1)，指標移至 8。\n• 新頁面 33 進入：指標指 8 (R=0) → 直接替換為 33 (R 設為 1)，指標移至 77。\n\n▶ 結果彙整：\n(1) 被替換掉的頁面：頁面 15 與 頁面 8。\n(2) 指標最終指向：頁面 77。\n(3) 最終參考位元：頁面 12 (0)、頁面 22 (1)、頁面 33 (1)、頁面 77 (1)、頁面 18 (0)。'
+                    },
+                    {
+                        title: '【防制模型計算題 4】工作集模型（Working-Set Model）演算',
+                        prompt: '給定記憶體存取序列：\n..., 2, 2, 3, 3, 2, 3, 3, 7, 8, 15, 3, 3, 3, 12, 4, 4, 5, 5, 3, 3, 4, 4, 4, 13, 5, 5, 3, 3, 4\n設工作集視窗 Δ = 10：\n(1) 時間點 t1 剛存取完 15（往前 10 次為 2,2,3,3,2,3,3,7,8,15），求 WS(t1, 10) 與 WSS(t1)。\n(2) 時間點 t2 剛存取完最後的 4（往前 10 次為 3,4,4,4,13,5,5,3,3,4），求 WS(t2, 10) 與 WSS(t2)。',
+                        solution: '(1) 時間點 t1：\n• 最近 10 次存取：{2, 2, 3, 3, 2, 3, 3, 7, 8, 15}\n• 不重複集合 WS(t1, 10) = {2, 3, 7, 8, 15}，工作集大小 WSS(t1) = 5。\n\n(2) 時間點 t2：\n• 末尾 10 次存取：{3, 4, 4, 4, 13, 5, 5, 3, 3, 4}\n• 不重複集合 WS(t2, 10) = {3, 4, 5, 13}，工作集大小 WSS(t2) = 4。\n\n▶ 延伸觀念：OS 監控 D = Σ WSSᵢ，若 D > M（總實體頁框數），須主動暫停部分行程釋放頁框，以徹底防制 Thrashing。'
+                    }
+                ]
+            },
+
+            /* -------------------- 第 6 章：檔案系統與檔案管理 -------------------- */
+            ch06: {
+                id: 'ch06',
+                code: 'CH.06',
+                shortTitle: '第 6 章：檔案系統管理',
+                terminalPath: 'root@os-kernel:~/chapters/ch06_file_system.sh',
+                badgeText: 'CHAPTER 06 • FILE SYSTEM MANAGEMENT',
+                title: '第 6 章：檔案系統與檔案管理',
+                description: '將冰冷的磁碟扇區抽象成易於管理的檔案與樹狀目錄。本章涵蓋 <strong class="text-sky-300">檔案與雙層開啟表</strong>、<strong class="text-sky-300">目錄結構與軟硬鏈結</strong>、<strong class="text-sky-300">六層分層架構與 Linux VFS</strong>、<strong class="text-sky-300">連續/鏈結/索引與 UNIX inode 配置</strong>，以及 <strong class="text-sky-300">空閒空間管理與檔案鎖定保護</strong>。',
+                inventory: [
+                    ['[01] 核心單元重點', '5 大模組', 'text-emerald-400'],
+                    ['[02] UNIX inode 模擬器', '即時 I/O 計算', 'text-sky-400'],
+                    ['[03] 互動心智圖', '可展開/收合', 'text-amber-400'],
+                    ['[04] 牛刀小試題庫', '10 題 / 自動計分', 'text-emerald-400'],
+                    ['[05] 課後進階測驗', '選擇 + 計算詳解', 'text-sky-400']
+                ],
+                noteTabs: [
+                    {
+                        id: 'ch06-tab-1',
+                        label: '6-1 檔案概念與開啟表',
+                        html: `
+                            <div class="grid md:grid-cols-2 gap-6">
+                                <div class="bg-osCard/70 border border-osBorder rounded-xl p-5 space-y-3 text-sm text-slate-300">
+                                    <h3 class="text-lg font-bold text-sky-300">檔案屬性與存取方式</h3>
+                                    <ul class="space-y-2.5">
+                                        <li><strong class="text-white">檔案（File）：</strong>相關資訊的具名集合，紀錄於輔助儲存裝置，是作業系統提供給使用者的邏輯儲存單位。</li>
+                                        <li><strong class="text-white">檔案屬性（Metadata）：</strong>檔名、識別碼、類型、位置、大小、保護權限、時間戳記與擁有者等，存於目錄或 <code class="text-emerald-300">FCB / inode</code> 中。</li>
+                                        <li><strong class="text-white">循序存取（Sequential Access）：</strong>依序由前往後讀寫，需維護讀寫指標（如文字檔、日誌檔）。</li>
+                                        <li><strong class="text-white">直接存取（Direct / Random Access）：</strong>可直接跳至任意邏輯區塊讀寫，無須逐筆掃描（如資料庫系統）。</li>
+                                    </ul>
+                                </div>
+                                <div class="bg-osCard/70 border border-osBorder rounded-xl p-5 space-y-3 text-sm text-slate-300">
+                                    <h3 class="text-lg font-bold text-emerald-300">雙層開啟檔案表（Open-File Table）</h3>
+                                    <p>為避免每次 <code class="text-sky-300">read() / write()</code> 都重搜磁碟目錄，OS 透過 <code class="text-amber-300">open()</code> 維護兩層記憶體表格：</p>
+                                    <div class="bg-osBg p-4 rounded-lg border border-osBorder space-y-2 text-xs">
+                                        <div><strong class="text-sky-300">1. 個別行程開啟表 (Per-Process Table)：</strong>記錄該行程專屬的<span class="text-white">檔案讀寫指標（File Pointer）</span>、存取模式（R/W）與指向系統表之指標。</div>
+                                        <div><strong class="text-emerald-300">2. 全系統開啟表 (System-Wide Table)：</strong>記錄與行程無關的資訊，如檔案實體位置、屬性與<span class="text-amber-300">開啟計數器（Open Count）</span>。只有當 Open Count 歸零，該項目才會從系統表移除。</div>
+                                    </div>
+                                </div>
+                            </div>
+                        `
+                    },
+                    {
+                        id: 'ch06-tab-2',
+                        label: '6-2 目錄結構與軟硬鏈結',
+                        html: `
+                            <div class="space-y-5">
+                                <div class="grid md:grid-cols-2 gap-4 text-sm text-slate-300">
+                                    <div class="bg-osCard/70 border border-osBorder rounded-xl p-4">
+                                        <h4 class="font-bold text-sky-300 mb-2">目錄結構演進</h4>
+                                        <ul class="space-y-1.5 text-xs">
+                                            <li>• <strong class="text-white">單層目錄：</strong>所有檔案在同一層，易命名衝突。</li>
+                                            <li>• <strong class="text-white">雙層目錄：</strong>MFD + 每位使用者獨立 UFD，仍不便分組。</li>
+                                            <li>• <strong class="text-white">樹狀目錄：</strong>現代 OS 主流，支援絕對路徑與相對路徑。</li>
+                                            <li>• <strong class="text-white">非循環圖（Acyclic-Graph）：</strong>透過 Link 支援檔案/目錄共享，需防範懸空指標（Dangling Pointer）與循環。</li>
+                                        </ul>
+                                    </div>
+                                    <div class="bg-osCard/70 border border-osBorder rounded-xl p-4">
+                                        <h4 class="font-bold text-emerald-300 mb-2">掛載（Mount）機制</h4>
+                                        <p class="text-xs leading-relaxed">新磁碟分割區必須先透過 <code class="text-amber-300">mount</code> 掛載至現有樹狀目錄的某個<strong class="text-white">掛載點（Mount Point，例如 /mnt/usb）</strong>，使用者才能存取其中的檔案系統。</p>
+                                    </div>
+                                </div>
+                                <div class="overflow-x-auto rounded-xl border border-osBorder">
+                                    <table class="w-full text-left text-sm">
+                                        <thead class="bg-osCard text-sky-300 font-mono text-xs">
+                                            <tr>
+                                                <th class="p-3">比較項目</th>
+                                                <th class="p-3">硬鏈結 (Hard Link)</th>
+                                                <th class="p-3">軟鏈結 / 符號鏈結 (Symbolic Link)</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody class="divide-y divide-osBorder text-slate-300 text-xs sm:text-sm">
+                                            <tr>
+                                                <td class="p-3 font-bold text-white">底層實作</td>
+                                                <td class="p-3">直接指向同一個 <code class="text-emerald-300">inode</code> 編號，Reference Count +1</td>
+                                                <td class="p-3">獨立的新 inode，內容存放目標檔案的<span class="text-amber-300">路徑字串</span></td>
+                                            </tr>
+                                            <tr>
+                                                <td class="p-3 font-bold text-white">刪除原檔後</td>
+                                                <td class="p-3 text-emerald-300">仍可正常存取（直到 Link Count 歸零才釋放資料塊）</td>
+                                                <td class="p-3 text-rose-400">變成失效捷徑（Dangling Pointer）</td>
+                                            </tr>
+                                            <tr>
+                                                <td class="p-3 font-bold text-white">跨檔案系統/目錄</td>
+                                                <td class="p-3">不可跨分割區，通常不允許鏈結目錄（防循環）</td>
+                                                <td class="p-3 text-sky-300">可跨不同磁碟分割區，也可指向目錄</td>
+                                            </tr>
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        `
+                    },
+                    {
+                        id: 'ch06-tab-3',
+                        label: '6-3 分層架構與 Linux VFS',
+                        html: `
+                            <div class="grid md:grid-cols-2 gap-6">
+                                <div class="bg-osCard/70 border border-osBorder rounded-xl p-5 space-y-3">
+                                    <h3 class="text-lg font-bold text-sky-300">分層檔案系統（Layered File System）</h3>
+                                    <div class="font-mono text-xs bg-osBg p-4 rounded-lg border border-osBorder space-y-1.5 text-slate-200">
+                                        <div class="p-2 rounded bg-sky-500/15 border border-sky-500/30">1. 應用程式 (Application) → 呼叫 read(fh, buf, size)</div>
+                                        <div class="p-2 rounded bg-indigo-500/15 border border-indigo-500/30">2. 邏輯檔案系統 (Logical FS) → 管理目錄結構、Metadata、FCB/權限</div>
+                                        <div class="p-2 rounded bg-emerald-500/15 border border-emerald-500/30">3. 檔案組織模組 (File-Org Module) → 邏輯區塊 ↔ 實體區塊轉換、空閒空間管理</div>
+                                        <div class="p-2 rounded bg-amber-500/15 border border-amber-500/30">4. 基本檔案系統 (Basic FS) → 發出通用讀寫指令給驅動程式 + 緩衝快取</div>
+                                        <div class="p-2 rounded bg-teal-500/15 border border-teal-500/30">5. I/O 控制層 (I/O Control) → 裝置驅動程式與中斷處理常式</div>
+                                        <div class="p-2 rounded bg-slate-700/60 border border-slate-600">6. 實體裝置 (Devices) → HDD / SSD 硬體</div>
+                                    </div>
+                                </div>
+                                <div class="bg-osCard/70 border border-osBorder rounded-xl p-5 space-y-3 text-sm text-slate-300">
+                                    <h3 class="text-lg font-bold text-emerald-300">磁碟結構與 Linux VFS 四大物件</h3>
+                                    <ul class="space-y-2 text-xs sm:text-sm">
+                                        <li><strong class="text-white">Boot Control Block：</strong>存開機載入 OS 所需資訊（分割區第 1 塊，空白表無 OS）。</li>
+                                        <li><strong class="text-white">Volume Control Block (Superblock)：</strong>記錄該分割區總區塊數、空閒區塊與 FCB 數量。</li>
+                                        <li><strong class="text-sky-300">Linux VFS (虛擬檔案系統)：</strong>提供統一介面，讓核心同時掛載 ext4、NTFS、NFS 等異質檔案系統，定義四大核心物件：
+                                            <div class="mt-2 grid grid-cols-2 gap-2 font-mono text-xs">
+                                                <div class="bg-osBg p-2 rounded border border-osBorder text-sky-300">superblock (檔案系統)</div>
+                                                <div class="bg-osBg p-2 rounded border border-osBorder text-emerald-300">inode (單一檔案)</div>
+                                                <div class="bg-osBg p-2 rounded border border-osBorder text-amber-300">dentry (目錄項目)</div>
+                                                <div class="bg-osBg p-2 rounded border border-osBorder text-indigo-300">file (已開啟檔案)</div>
+                                            </div>
+                                        </li>
+                                    </ul>
+                                </div>
+                            </div>
+                        `
+                    },
+                    {
+                        id: 'ch06-tab-4',
+                        label: '6-4 磁碟配置與 UNIX inode',
+                        html: `
+                            <div class="space-y-6">
+                                <div class="grid md:grid-cols-3 gap-4 text-xs sm:text-sm text-slate-300">
+                                    <div class="bg-osCard/70 border border-osBorder rounded-xl p-4 space-y-1.5">
+                                        <div class="font-bold text-sky-300">1. 連續式配置 (Contiguous)</div>
+                                        <p>檔案佔用連續實體區塊，只需記錄起始位址與長度。循序與隨機存取都最快，但易產生<strong class="text-rose-400">外部斷裂</strong>且檔案難以動態成長。</p>
+                                    </div>
+                                    <div class="bg-osCard/70 border border-osBorder rounded-xl p-4 space-y-1.5">
+                                        <div class="font-bold text-amber-300">2. 鏈結式配置 (Linked / FAT)</div>
+                                        <p>無外部斷裂、可任意擴充；但純鏈結不支援直接隨機存取（需從頭走訪）。<strong class="text-white">FAT</strong> 將所有指標集中存成表格並快取於記憶體大幅加速。</p>
+                                    </div>
+                                    <div class="bg-osCard/70 border border-osBorder rounded-xl p-4 space-y-1.5">
+                                        <div class="font-bold text-emerald-300">3. 索引式配置 (Indexed / inode)</div>
+                                        <p>將所有資料區塊指標集中放於索引區塊，兼顧無外部斷裂與快速隨機存取。UNIX 採用<strong class="text-white">多層混合索引（inode）</strong>兼顧大小檔案。</p>
+                                    </div>
+                                </div>
+
+                                <!-- 互動式 UNIX inode 模擬器 -->
+                                <div class="bg-osBg border border-emerald-500/30 rounded-xl p-5 space-y-4">
+                                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                                        <div>
+                                            <div class="font-mono text-xs text-emerald-400">INTERACTIVE SIMULATOR // UNIX INODE</div>
+                                            <h3 class="text-lg font-bold text-white">UNIX inode 檔案位移與磁碟 I/O 次數模擬器</h3>
+                                            <p class="text-xs text-slate-400 mt-0.5">規格：區塊大小 4KB｜指標 4 Bytes（每索引塊 1024 指標）｜12 直接 + 1 單間接 + 1 雙間接 + 1 三間接（假設 inode 已在記憶體）</p>
+                                        </div>
+                                        <div class="font-mono text-right bg-osCard px-3.5 py-2 rounded-lg border border-osBorder shrink-0">
+                                            <div class="text-xs text-slate-400">所需磁碟 I/O 次數</div>
+                                            <div id="inodeSimIO" class="text-xl font-bold text-emerald-400">1 次</div>
+                                        </div>
+                                    </div>
+
+                                    <div class="flex flex-wrap gap-2 items-center">
+                                        <span class="text-xs font-mono text-slate-400">選擇存取位移：</span>
+                                        <button onclick="runInodeSim(30)" class="inodesim-btn px-3.5 py-1.5 rounded-lg font-mono text-xs font-bold bg-emerald-500 text-slate-950" data-kb="30">30 KB (小檔)</button>
+                                        <button onclick="runInodeSim(60)" class="inodesim-btn px-3.5 py-1.5 rounded-lg font-mono text-xs font-bold bg-osCard text-slate-300 border border-osBorder hover:border-emerald-400" data-kb="60">60 KB (單間接)</button>
+                                        <button onclick="runInodeSim(20480)" class="inodesim-btn px-3.5 py-1.5 rounded-lg font-mono text-xs font-bold bg-osCard text-slate-300 border border-osBorder hover:border-emerald-400" data-kb="20480">20 MB (雙間接)</button>
+                                        <button onclick="runInodeSim(5242880)" class="inodesim-btn px-3.5 py-1.5 rounded-lg font-mono text-xs font-bold bg-osCard text-slate-300 border border-osBorder hover:border-emerald-400" data-kb="5242880">5 GB (三間接)</button>
+                                    </div>
+
+                                    <div id="inodeSimCards" class="grid sm:grid-cols-4 gap-3 font-mono text-xs"></div>
+                                    <div id="inodeSimNote" class="text-xs sm:text-sm text-slate-300 bg-osCard/60 p-3.5 rounded-lg border border-osBorder"></div>
+                                </div>
+                            </div>
+                        `
+                    },
+                    {
+                        id: 'ch06-tab-5',
+                        label: '6-5 空閒空間管理與保護',
+                        html: `
+                            <div class="grid md:grid-cols-2 gap-6">
+                                <div class="bg-osCard/70 border border-osBorder rounded-xl p-5 space-y-3 text-sm text-slate-300">
+                                    <h3 class="text-lg font-bold text-sky-300">空閒空間管理（Free-Space Management）</h3>
+                                    <ul class="space-y-2">
+                                        <li><strong class="text-white">位元向量（Bit Vector / Bitmap）：</strong>每塊用 1 bit 表示（如 1=空閒、0=已用），硬體指令可快速找到連續空閒區塊。</li>
+                                        <li><strong class="text-white">鏈結串列（Linked List）：</strong>將所有空閒區塊串起來，不浪費額外空間，但不易尋找連續區塊。</li>
+                                        <li><strong class="text-white">群組法（Grouping）：</strong>第一個空閒區塊存放 n-1 個空閒區塊位址與 1 個指向下一群組之指標。</li>
+                                        <li><strong class="text-white">計數法（Counting）：</strong>記錄「起始空閒區塊位址 + 連續空閒數量」，適合常有大量連續空閒的系統。</li>
+                                    </ul>
+                                </div>
+                                <div class="bg-osCard/70 border border-osBorder rounded-xl p-5 space-y-3 text-sm text-slate-300">
+                                    <h3 class="text-lg font-bold text-emerald-300">檔案保護、ACL 與檔案鎖定</h3>
+                                    <ul class="space-y-2">
+                                        <li><strong class="text-white">UNIX 權限（rwx）：</strong>區分 Owner / Group / Others（例如 <code class="text-amber-300">chmod 754</code> 代表 rwxr-xr--）。</li>
+                                        <li><strong class="text-white">共享鎖 (Shared Lock) vs. 獨佔鎖 (Exclusive Lock)：</strong>共享鎖允許多人同時讀；獨佔鎖僅允許單一行程寫入。</li>
+                                        <li><strong class="text-white">強制性鎖定 (Mandatory, Windows)：</strong>由 OS 核心嚴格阻擋未取得鎖的存取。</li>
+                                        <li><strong class="text-white">建議性鎖定 (Advisory, UNIX)：</strong>需應用程式主動配合檢查鎖定狀態，彈性較高。</li>
+                                    </ul>
+                                </div>
+                            </div>
+                        `
+                    }
+                ],
+                scenarioCards: [
+                    {
+                        tag: '6-1 雙層開啟表',
+                        title: '🔐 銀行保險箱：兩人看同一份帳本會搶書籤嗎？',
+                        question: '行程 A 與行程 B 同時開啟同一個檔案。A 讀到第 100 行，B 讀到第 5 行，為什麼兩人的進度不會互相覆蓋？',
+                        answer: '因為讀寫指標存在「個別行程開啟表」',
+                        explain: '每個行程都有自己獨立的 Per-Process Open-File Table 記錄讀寫位置；而實體檔案位置與 Open Count 則共用全系統開啟表。'
+                    },
+                    {
+                        tag: '6-2 軟硬鏈結',
+                        title: '🎮 桌面的 LOL 捷徑刪掉，遊戲本體會不見嗎？',
+                        question: '把 Windows 桌面的遊戲捷徑（類似軟鏈結）丟到垃圾桶，遊戲還能玩嗎？反過來，如果把遊戲安裝資料夾刪掉呢？',
+                        answer: '刪捷徑不影響原檔；刪原檔會讓捷徑失效',
+                        explain: '軟鏈結（Symbolic Link）只是一個記錄路徑字串的小檔案；若改用硬鏈結（Hard Link），刪除原檔名後，只要 Link Count ≥ 1，資料仍安全存在！'
+                    },
+                    {
+                        tag: '6-4 磁碟配置',
+                        title: '📖 哈利波特書籤：連續、鏈結、索引哪個跳頁最快？',
+                        question: '想立刻翻到書本第 300 頁：連續排版（算頁碼直翻）、尋寶線索（第 1 頁寫下一頁在哪）、還是看目錄頁（索引），哪一種最怕中途斷線且隨機跳頁最慢？',
+                        answer: '純鏈結式配置（Linked Allocation）',
+                        explain: '純鏈結式配置必須從第 1 塊一路循序追蹤指標，隨機存取極慢且任一指標損毀就斷鏈；因此實務上常改用 FAT 或 UNIX inode 索引。'
+                    },
+                    {
+                        tag: '6-5 檔案鎖定',
+                        title: '🚪 辦公室會議室：門牌寫「使用中」還是直接上鎖？',
+                        question: 'UNIX 預設的建議性鎖定（Advisory Lock）與 Windows 的強制性鎖定（Mandatory Lock），在生活上分別像什麼？',
+                        answer: '建議性＝掛「會議中」門牌；強制性＝門直接反鎖',
+                        explain: '建議性鎖定靠程式君子協定主動檢查；強制性鎖定則由作業系統核心直接擋下任何未獲授權的讀寫請求。'
+                    }
+                ],
+                mindmap: {
+                    title: '第 6 章 檔案系統與檔案管理 (File System)',
+                    badge: 'ROOT',
+                    children: [
+                        {
+                            title: '6-1 檔案概念與開啟表',
+                            badge: 'FILE',
+                            children: [
+                                { title: 'FCB / inode 存放屬性；存取方式：循序存取 vs. 直接隨機存取' },
+                                { title: '雙層開啟表：Per-Process Table (讀寫指標) + System-Wide Table (Open Count)' }
+                            ]
+                        },
+                        {
+                            title: '6-2 目錄結構與鏈結',
+                            badge: 'DIR',
+                            children: [
+                                { title: '結構演進：單層 → 雙層 → 樹狀目錄 → 非循環圖 (Acyclic-Graph)' },
+                                { title: 'Hard Link (共用 inode, 計數歸零才刪) vs. Soft Link (存路徑, 可跨分割區)' },
+                                { title: '檔案系統掛載（Mount）至掛載點（Mount Point）' }
+                            ]
+                        },
+                        {
+                            title: '6-3 分層架構與 Linux VFS',
+                            badge: 'VFS',
+                            children: [
+                                { title: '六層架構：App → Logical FS → File-Org → Basic FS → I/O Control → Devices' },
+                                { title: 'Linux VFS 四大物件：superblock、inode、dentry、file' }
+                            ]
+                        },
+                        {
+                            title: '6-4 磁碟區塊配置法',
+                            badge: 'ALLOC',
+                            children: [
+                                { title: '連續配置 (快、有外部斷裂)｜鏈結配置 / FAT (無外部斷裂、FAT 快取加速)' },
+                                { title: 'UNIX inode 多層索引：12 直接 + 單/雙/三間接，兼顧小檔速度與超大檔案容量' }
+                            ]
+                        },
+                        {
+                            title: '6-5 空閒空間管理與保護',
+                            badge: 'LOCK',
+                            children: [
+                                { title: '空閒管理：Bit Vector (位元圖)、Linked List、Grouping、Counting' },
+                                { title: '保護與鎖定：UNIX rwx 權限、Shared/Exclusive Lock、Mandatory vs. Advisory' }
+                            ]
+                        }
+                    ]
+                },
+                audio: {
+                    ep: 'OS PODCAST // EP.06',
+                    title: '第 6 章 檔案系統管理：雙人對談語音導讀',
+                    filename: 'ch06_audio.m4a',
+                    showNotes: [
+                        '檔案開啟時作業系統背後做了什麼？解析雙層開啟檔案表與 Open Count 的分工。',
+                        '硬鏈結（Hard Link）與軟鏈結（Soft Link）的關鍵差異與懸空指標陷阱。',
+                        '從連續配置、FAT 到 UNIX inode：如何用一顆小小的 inode 撐起數 TB 的超大檔案？',
+                        'Linux VFS 如何整合不同檔案系統，以及位元向量與檔案鎖定的實戰應用。'
+                    ]
+                },
+                warmupQuestions: [
+                    {
+                        type: '是非題',
+                        q: '在雙層開啟檔案表架構中，檔案的「當前讀寫指標（File Pointer）」是記錄在個別行程開啟檔案表（Per-Process Open-File Table）中。',
+                        options: ['O (正確)', 'X (錯誤)'],
+                        answer: 0,
+                        explain: '每個行程可以獨立閱讀同一個檔案的不同位置，因此讀寫指標必須存於個別行程表；檔案屬性與開啟計數才存於全系統表。'
+                    },
+                    {
+                        type: '是非題',
+                        q: '硬鏈結（Hard Link）可以跨越多個不同的磁碟分割區或不同檔案系統建立。',
+                        options: ['O (正確)', 'X (錯誤)'],
+                        answer: 1,
+                        explain: '硬鏈結直接指向同一個分割區內的 inode 編號，因此不可跨分割區；只有軟鏈結（Symbolic Link）可以跨檔案系統。'
+                    },
+                    {
+                        type: '是非題',
+                        q: '連續式磁碟配置（Contiguous Allocation）支援快速的隨機存取，但長期增刪檔案後容易產生外部斷裂（External Fragmentation）。',
+                        options: ['O (正確)', 'X (錯誤)'],
+                        answer: 0,
+                        explain: '連續配置只需起始區塊加位移即可直接定位，但檔案大小變動與刪除會留下零散空洞。'
+                    },
+                    {
+                        type: '是非題',
+                        q: '在純鏈結式配置（Linked Allocation）中，隨機存取第 500 個邏輯區塊非常有效率，只需要 1 次磁碟 I/O。',
+                        options: ['O (正確)', 'X (錯誤)'],
+                        answer: 1,
+                        explain: '純鏈結式配置必須從第 1 塊依序追蹤指標，存取第 500 塊最多需要讀取 500 次磁碟區塊，隨機存取效能極差。'
+                    },
+                    {
+                        type: '是非題',
+                        q: 'Linux VFS（虛擬檔案系統）的主要功能是讓作業系統能透過統一的系統呼叫介面，同時存取不同類型的實體檔案系統（如 ext4、FAT32、NFS）。',
+                        options: ['O (正確)', 'X (錯誤)'],
+                        answer: 0,
+                        explain: 'VFS 透過物件導向抽象層（superblock、inode、dentry、file）隱藏底層差異。'
+                    },
+                    {
+                        type: '選擇題',
+                        q: '當刪除原始檔案名稱後，下列哪一種鏈結仍能正常讀取該檔案內容（直到所有鏈結皆被刪除為止）？',
+                        options: ['(A) 硬鏈結（Hard Link）', '(B) 符號鏈結（Symbolic Link）', '(C) Windows 桌面捷徑（.lnk）', '(D) 網路超連結'],
+                        answer: 0,
+                        explain: '硬鏈結共享同一個 inode 與 Reference Count，只要計數器大於 0，底層資料區塊就不會被釋放。'
+                    },
+                    {
+                        type: '選擇題',
+                        q: '在分層檔案系統架構中，負責將「邏輯區塊編號」轉換為「實體磁碟區塊位址」並管理空閒空間的是哪一層？',
+                        options: ['(A) 應用程式層', '(B) 邏輯檔案系統（Logical File System）', '(C) 檔案組織模組（File-Organization Module）', '(D) I/O 控制層'],
+                        answer: 2,
+                        explain: '檔案組織模組負責邏輯與實體區塊的映射，以及空閒空間管理器（Free-Space Manager）。'
+                    },
+                    {
+                        type: '選擇題',
+                        q: 'MS-DOS 與隨身碟常見的 FAT（File Allocation Table）檔案系統，本質上是針對哪一種磁碟配置方法的改良？',
+                        options: ['(A) 連續式配置', '(B) 鏈結式配置', '(C) 單層索引配置', '(D) 雜湊配置'],
+                        answer: 1,
+                        explain: 'FAT 將鏈結配置散落於各區塊的指標全部抽取集中到分割區前端的表格，大幅改善隨機存取速度。'
+                    },
+                    {
+                        type: '選擇題',
+                        q: '假設磁碟共有 8192 個區塊，若採用「位元向量（Bit Vector）」管理空閒空間，請問整個位元向量共佔用多少 Bytes？',
+                        options: ['(A) 512 Bytes', '(B) 1024 Bytes (1 KB)', '(C) 4096 Bytes (4 KB)', '(D) 8192 Bytes (8 KB)'],
+                        answer: 1,
+                        explain: '每個區塊需 1 bit，8192 bits ÷ 8 bits/Byte = 1024 Bytes = 1 KB。'
+                    },
+                    {
+                        type: '選擇題',
+                        q: '關於檔案鎖定機制，哪一種鎖定允許「多個行程同時讀取」，但會阻止其他行程寫入？',
+                        options: ['(A) 獨佔鎖（Exclusive Lock）', '(B) 共享鎖（Shared Lock）', '(C) 死結鎖（Deadlock）', '(D) 硬體中斷鎖'],
+                        answer: 1,
+                        explain: '共享鎖（讀取鎖）允許多人同時讀取，但與獨佔鎖（寫入鎖）互斥。'
+                    }
+                ],
+                examMcDesc: '涵蓋 UNIX inode 容量計算、Bit Vector 大小、目錄結構與 VFS 進階題',
+                examMcQuestions: [
+                    {
+                        q: '某 UNIX 檔案系統區塊大小為 4KB，區塊指標佔 4 Bytes，每個 inode 有 12 個直接指標與 1 個單層間接指標。僅使用直接與單層間接指標時，檔案最大可達約多少？',
+                        options: ['(A) 48 KB', '(B) 4 MB + 48 KB', '(C) 16 MB', '(D) 4 GB'],
+                        answer: 1,
+                        explain: '直接：12 × 4KB = 48KB；每塊存 4096/4 = 1024 個指標，單間接：1024 × 4KB = 4MB。總計 4MB + 48KB。'
+                    },
+                    {
+                        q: '承上題，假設該檔案的 inode 已載入記憶體，若要讀取該檔案位移位於「雙層間接索引」所指向的資料區塊，最少需要幾次磁碟 I/O？',
+                        options: ['(A) 1 次', '(B) 2 次', '(C) 3 次', '(D) 4 次'],
+                        answer: 2,
+                        explain: '需依序讀取：第 1 層索引塊 (1) → 第 2 層索引塊 (2) → 目標資料區塊 (3)，共 3 次磁碟 I/O。'
+                    },
+                    {
+                        q: '一個容量為 16GB 的磁碟，若區塊大小為 4KB，使用 Bit Vector 紀錄空閒區塊，該 Bit Vector 需要佔用多少記憶體空間？',
+                        options: ['(A) 128 KB', '(B) 256 KB', '(C) 512 KB', '(D) 1 MB'],
+                        answer: 2,
+                        explain: '區塊總數 = 16GB / 4KB = 2³⁴ / 2¹² = 2²² 塊 = 4M bits；換算成 Bytes：4M / 8 = 512 KB。'
+                    },
+                    {
+                        q: 'Linux 中執行指令 `chmod 750 report.txt` 後，群組（Group）成員對該檔案擁有何種權限？',
+                        options: ['(A) 讀、寫、執行 (rwx)', '(B) 讀、執行 (r-x)', '(C) 僅讀取 (r--)', '(D) 無任何權限 (---)'],
+                        answer: 1,
+                        explain: '7=111(rwx) 給擁有者，5=101(r-x) 給群組，0=000(---) 給其他人。'
+                    },
+                    {
+                        q: '檔案系統中，若在非循環圖（Acyclic-Graph）目錄下允許建立指向父目錄的連結，最可能引發什麼問題？',
+                        options: ['(A) 磁碟空間自動翻倍', '(B) 搜尋演算法陷入無窮迴圈，且參考計數無法歸零', '(C) 檔案自動加密', '(D) 無法使用絕對路徑'],
+                        answer: 1,
+                        explain: '若出現循環（Cycle），遍歷目錄可能無限循環，且自我參考會使 Reference Count 永不歸零而造成空間洩漏。'
+                    },
+                    {
+                        q: '下列哪一項「不屬於」Linux VFS 定義的四大核心物件？',
+                        options: ['(A) superblock', '(B) inode', '(C) dentry', '(D) cylinder'],
+                        answer: 3,
+                        explain: 'Linux VFS 四大物件為 superblock、inode、dentry、file；cylinder（磁柱）是硬碟實體幾何概念。'
+                    }
+                ],
+                examSaQuestions: [
+                    {
+                        title: '【經典計算題 1】UNIX inode 最大檔案容量與 I/O 次數',
+                        prompt: '某 UNIX 系統區塊大小為 4KB，指標大小為 4 Bytes，inode 含 12 個直接指標、1 個單間接、1 個雙間接與 1 個三間接指標。\n(1) 單一索引區塊可放幾個指標？\n(2) 讀取位移 60KB 處的資料（inode 已在記憶體），需幾次磁碟 I/O？',
+                        solution: '(1) 4096 Bytes ÷ 4 Bytes = 1024 個指標。\n(2) 直接指標涵蓋範圍：12 × 4KB = 48KB（位移 0 ~ 49151 Bytes）。\n60KB 超過 48KB，落在「單層間接索引」範圍內（48KB ~ 4MB+48KB）。\n因此需讀取：單層間接索引塊 (1次) + 目標資料區塊 (1次) = 2 次磁碟 I/O。'
+                    },
+                    {
+                        title: '【觀念比較題 2】連續、鏈結、索引三種磁碟配置比較',
+                        prompt: '請從「隨機存取效能」、「外部斷裂問題」與「檔案動態擴充性」三個面向，簡要比較連續式、鏈結式與索引式三種配置法。',
+                        solution: '• 連續式：隨機存取最快 O(1)；有嚴重外部斷裂；難以動態擴充。\n• 鏈結式：隨機存取最慢 O(n)（FAT 可改善）；無外部斷裂；極易動態擴充。\n• 索引式：隨機存取快（查索引表即可）；無外部斷裂；容易擴充，但小檔案有索引塊額外開銷。'
+                    },
+                    {
+                        title: '【空間計算題 3】位元向量（Bit Vector）查找首個空閒區塊',
+                        prompt: '若 Bit Vector 中 0 代表已使用、1 代表空閒。某系統以 32-bit 整數為單位掃描，發現前 4 個整數全為 0，第 5 個整數從低位算起第 7 個 bit（offset=6）為 1，請問該空閒區塊編號為何？',
+                        solution: '計算公式：\n區塊編號 = (全為 0 的字組數 × 每字組位元數) + 第一個為 1 的位元位移量\n= (4 × 32) + 6 = 128 + 6 = 第 134 號區塊。'
+                    },
+                    {
+                        title: '【實務簡答題 4】硬鏈結（Hard Link）與軟鏈結（Soft Link）差異',
+                        prompt: '請說明當系統執行 rm 指令刪除原始檔案時，硬鏈結與軟鏈結分別會發生什麼事？為什麼多數作業系統不允許對目錄建立硬鏈結？',
+                        solution: '1. 刪除原檔時：硬鏈結只是把 inode 的 Link Count 減 1，只要計數仍 ≥ 1，檔案資料完好且可透過硬鏈結正常存取；軟鏈結則會因為目標路徑消失而變成懸空指標（斷裂捷徑）。\n2. 禁止對目錄建硬鏈結：為了避免目錄樹產生循環（Cycle），防止檔案搜尋進入無窮迴圈或造成無法回收的孤立子樹。'
+                    }
+                ]
+            },
+
+            /* -------------------- 第 7 章：裝置管理 -------------------- */
+            ch07: {
+                id: 'ch07',
+                code: 'CH.07',
+                shortTitle: '第 7 章：裝置管理',
+                terminalPath: 'root@os-kernel:~/chapters/ch07_device_management.sh',
+                badgeText: 'CHAPTER 07 • I/O & DEVICE MANAGEMENT',
+                title: '第 7 章：裝置管理與儲存系統',
+                description: '橋接高速 CPU 與多樣化周邊硬體的關鍵子系統。本章完整解析 <strong class="text-sky-300">I/O 硬體與 DMA 傳輸</strong>、<strong class="text-sky-300">核心 I/O 子系統（緩衝/快取/多工緩衝）</strong>、<strong class="text-sky-300">磁碟存取時間與六大排程演算法</strong>，以及 <strong class="text-sky-300">RAID 磁碟陣列與現代 SSD/NAS/SAN 儲存架構</strong>。',
+                inventory: [
+                    ['[01] 核心單元重點', '5 大模組', 'text-emerald-400'],
+                    ['[02] 磁碟排程模擬器', '6 大演算法視覺化', 'text-sky-400'],
+                    ['[03] 互動心智圖', '可展開/收合', 'text-amber-400'],
+                    ['[04] 牛刀小試題庫', '10 題 / 自動計分', 'text-emerald-400'],
+                    ['[05] 課後進階測驗', '選擇 + 計算詳解', 'text-sky-400']
+                ],
+                noteTabs: [
+                    {
+                        id: 'ch07-tab-1',
+                        label: '7-1 I/O 硬體與控制方式',
+                        html: `
+                            <div class="grid md:grid-cols-2 gap-6">
+                                <div class="bg-osCard/70 border border-osBorder rounded-xl p-5 space-y-3 text-sm text-slate-300">
+                                    <h3 class="text-lg font-bold text-sky-300">I/O 硬體元件與定址</h3>
+                                    <ul class="space-y-2">
+                                        <li><strong class="text-white">埠（Port）與匯流排（Bus）：</strong>裝置透過連接埠與共用匯流排（如 PCIe）和主機溝通。</li>
+                                        <li><strong class="text-white">控制器（Controller）：</strong>負責控制硬體裝置，內部含狀態、控制、資料輸入/輸出暫存器。</li>
+                                        <li><strong class="text-white">記憶體映射 I/O（Memory-Mapped I/O）：</strong>將裝置暫存器映射到主記憶體位址空間，CPU 用一般讀寫記憶體指令即可控制裝置。</li>
+                                    </ul>
+                                </div>
+                                <div class="bg-osCard/70 border border-osBorder rounded-xl p-5 space-y-3 text-sm text-slate-300">
+                                    <h3 class="text-lg font-bold text-emerald-300">三大 I/O 資料傳輸控制方式</h3>
+                                    <ul class="space-y-2.5">
+                                        <li><strong class="text-amber-300">1. 輪詢（Polling / Programmed I/O）：</strong>CPU 反覆檢查 Busy Bit（忙碌等待），高速裝置尚可，慢速裝置極浪費 CPU。</li>
+                                        <li><strong class="text-sky-300">2. 中斷驅動（Interrupt-Driven I/O）：</strong>裝置就緒後發出 IRQ 中斷通知 CPU，適合中低速、位元組導向裝置（如鍵盤、滑鼠）。</li>
+                                        <li><strong class="text-emerald-300">3. 直接記憶體存取（DMA）：</strong>由 DMA 控制器直接在裝置與記憶體間批次搬移大量資料，整批完成才發一次中斷，大幅解放 CPU（如硬碟、網卡）。</li>
+                                    </ul>
+                                </div>
+                            </div>
+                        `
+                    },
+                    {
+                        id: 'ch07-tab-2',
+                        label: '7-2 核心 I/O 子系統',
+                        html: `
+                            <div class="grid md:grid-cols-2 gap-6 text-sm text-slate-300">
+                                <div class="bg-osCard/70 border border-osBorder rounded-xl p-5 space-y-3">
+                                    <h3 class="text-lg font-bold text-sky-300">緩衝、快取與多工緩衝（Spooling）</h3>
+                                    <ul class="space-y-2.5">
+                                        <li><strong class="text-white">緩衝（Buffering）：</strong>資料傳輸中暫存於記憶體，解決裝置<span class="text-sky-300">速度不匹配</span>、<span class="text-sky-300">傳輸大小不一致</span>並維持複製語意（Copy Semantics）。</li>
+                                        <li><strong class="text-white">快取（Caching）：</strong>在更高速儲存媒體保留資料<span class="text-emerald-300">複本</span>以加速存取（緩衝區存的往往是唯一資料，快取存的是複本）。</li>
+                                        <li><strong class="text-white">多工緩衝（Spooling）：</strong>針對不能交錯執行的獨佔慢速裝置（如印表機），先將各行程輸出存成磁碟檔再排隊依序印出。</li>
+                                    </ul>
+                                </div>
+                                <div class="bg-osCard/70 border border-osBorder rounded-xl p-5 space-y-3">
+                                    <h3 class="text-lg font-bold text-emerald-300">其他核心 I/O 服務</h3>
+                                    <ul class="space-y-2.5">
+                                        <li><strong class="text-white">I/O 排程（Scheduling）：</strong>調整各行程 I/O 請求順序以提升系統整體吞吐量與公平性。</li>
+                                        <li><strong class="text-white">裝置預約（Device Reservation）：</strong>提供獨佔存取機制並防範死結。</li>
+                                        <li><strong class="text-white">錯誤處理（Error Handling）：</strong>針對暫時性錯誤（如磁碟讀取雜訊）自動重試，並回報狀態碼。</li>
+                                        <li><strong class="text-white">阻隔式 vs. 非阻隔式 I/O：</strong>Blocking I/O 會讓行程進入 Waiting；Non-blocking 與 Asynchronous I/O 可讓行程繼續運算。</li>
+                                    </ul>
+                                </div>
+                            </div>
+                        `
+                    },
+                    {
+                        id: 'ch07-tab-3',
+                        label: '7-3 磁碟存取與六大排程',
+                        html: `
+                            <div class="space-y-6">
+                                <div class="grid md:grid-cols-3 gap-4 text-xs sm:text-sm text-slate-300">
+                                    <div class="bg-osCard/70 border border-osBorder rounded-xl p-4">
+                                        <div class="font-bold text-sky-300">1. 搜尋時間 (Seek Time)</div>
+                                        <p class="mt-1">磁臂移動讀寫頭至目標磁柱（Cylinder）的時間，通常佔總存取時間最大比例，是磁碟排程最主要優化目標。</p>
+                                    </div>
+                                    <div class="bg-osCard/70 border border-osBorder rounded-xl p-4">
+                                        <div class="font-bold text-amber-300">2. 旋轉延遲 (Rotational Latency)</div>
+                                        <p class="mt-1">等待目標磁區旋轉到讀寫頭正下方的時間（平均約為旋轉半圈時間：<code class="text-white">30 / RPM 秒</code>）。</p>
+                                    </div>
+                                    <div class="bg-osCard/70 border border-osBorder rounded-xl p-4">
+                                        <div class="font-bold text-emerald-300">3. 傳輸時間 (Transfer Time)</div>
+                                        <p class="mt-1">實際將資料從磁碟讀出或寫入主記憶體的時間，取決於資料量與介面頻寬。</p>
+                                    </div>
+                                </div>
+
+                                <!-- 互動式六大磁碟排程模擬器 -->
+                                <div class="bg-osBg border border-sky-500/30 rounded-xl p-5 space-y-4">
+                                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                                        <div>
+                                            <div class="font-mono text-xs text-sky-400">INTERACTIVE SIMULATOR // DISK SCHEDULING</div>
+                                            <h3 class="text-lg font-bold text-white">六大磁碟排程演算法即時模擬器 (範圍 0～199)</h3>
+                                            <p class="text-xs text-slate-400 mt-0.5">請求佇列：<code class="text-sky-300">98, 183, 37, 122, 14, 124, 65, 67</code>｜磁頭起點：<code class="text-amber-300">53</code>（SCAN/LOOK 預設往大號移動）</p>
+                                        </div>
+                                        <div class="font-mono text-right bg-osCard px-3.5 py-2 rounded-lg border border-osBorder shrink-0">
+                                            <div class="text-xs text-slate-400">總移動磁柱數</div>
+                                            <div id="diskSimTotal" class="text-xl font-bold text-sky-400">640 柱</div>
+                                        </div>
+                                    </div>
+
+                                    <div class="flex flex-wrap gap-2 items-center">
+                                        <button onclick="runDiskSim('FCFS')" class="disksim-btn px-3 py-1.5 rounded-lg font-mono text-xs font-bold bg-sky-500 text-slate-950" data-algo="FCFS">FCFS</button>
+                                        <button onclick="runDiskSim('SSTF')" class="disksim-btn px-3 py-1.5 rounded-lg font-mono text-xs font-bold bg-osCard text-slate-300 border border-osBorder hover:border-sky-400" data-algo="SSTF">SSTF</button>
+                                        <button onclick="runDiskSim('SCAN')" class="disksim-btn px-3 py-1.5 rounded-lg font-mono text-xs font-bold bg-osCard text-slate-300 border border-osBorder hover:border-sky-400" data-algo="SCAN">SCAN (電梯)</button>
+                                        <button onclick="runDiskSim('CSCAN')" class="disksim-btn px-3 py-1.5 rounded-lg font-mono text-xs font-bold bg-osCard text-slate-300 border border-osBorder hover:border-sky-400" data-algo="CSCAN">C-SCAN</button>
+                                        <button onclick="runDiskSim('LOOK')" class="disksim-btn px-3 py-1.5 rounded-lg font-mono text-xs font-bold bg-osCard text-slate-300 border border-osBorder hover:border-sky-400" data-algo="LOOK">LOOK</button>
+                                        <button onclick="runDiskSim('CLOOK')" class="disksim-btn px-3 py-1.5 rounded-lg font-mono text-xs font-bold bg-osCard text-slate-300 border border-osBorder hover:border-sky-400" data-algo="CLOOK">C-LOOK</button>
+                                    </div>
+
+                                    <div class="rounded-lg border border-osBorder bg-osPanel p-3 overflow-x-auto">
+                                        <svg id="diskSimSvg" viewBox="0 0 700 230" class="w-full min-w-[520px] h-auto"></svg>
+                                    </div>
+
+                                    <div id="diskSimSeq" class="font-mono text-xs text-sky-300 bg-osCard/50 px-3.5 py-2.5 rounded-lg border border-osBorder"></div>
+                                    <div id="diskSimNote" class="text-xs sm:text-sm text-slate-300 bg-osCard/60 p-3.5 rounded-lg border border-osBorder"></div>
+                                </div>
+                            </div>
+                        `
+                    },
+                    {
+                        id: 'ch07-tab-4',
+                        label: '7-4 RAID 磁碟陣列架構',
+                        html: `
+                            <div class="space-y-5">
+                                <div class="overflow-x-auto rounded-xl border border-osBorder">
+                                    <table class="w-full text-left text-sm">
+                                        <thead class="bg-osCard text-sky-300 font-mono text-xs">
+                                            <tr>
+                                                <th class="p-3">RAID 等級</th>
+                                                <th class="p-3">核心技術</th>
+                                                <th class="p-3">最少硬碟數</th>
+                                                <th class="p-3">容錯與適用情境</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody class="divide-y divide-osBorder text-slate-300 text-xs sm:text-sm">
+                                            <tr>
+                                                <td class="p-3 font-bold text-amber-300">RAID 0</td>
+                                                <td class="p-3">Striping（資料條帶分散）</td>
+                                                <td class="p-3 font-mono">2</td>
+                                                <td class="p-3 text-rose-400">無容錯！任一顆壞掉全毀，僅追求最高 I/O 速度</td>
+                                            </tr>
+                                            <tr>
+                                                <td class="p-3 font-bold text-emerald-300">RAID 1</td>
+                                                <td class="p-3">Mirroring（完全鏡像備份）</td>
+                                                <td class="p-3 font-mono">2</td>
+                                                <td class="p-3">容錯高、空間利用率 50%，適合關鍵系統與資料庫</td>
+                                            </tr>
+                                            <tr>
+                                                <td class="p-3 font-bold text-sky-300">RAID 5</td>
+                                                <td class="p-3">區塊條帶 + 分散式 XOR 同位元</td>
+                                                <td class="p-3 font-mono">3</td>
+                                                <td class="p-3">可壞 1 顆，空間 (N-1)/N，解決 RAID 4 同位磁碟瓶頸，企業最常用</td>
+                                            </tr>
+                                            <tr>
+                                                <td class="p-3 font-bold text-indigo-300">RAID 6</td>
+                                                <td class="p-3">雙重分散式同位檢查碼 (P+Q)</td>
+                                                <td class="p-3 font-mono">4</td>
+                                                <td class="p-3">可同時壞 2 顆，空間 (N-2)/N，超高可靠度儲存</td>
+                                            </tr>
+                                            <tr>
+                                                <td class="p-3 font-bold text-teal-300">RAID 10 (1+0)</td>
+                                                <td class="p-3">先鏡像（RAID 1）再條帶（RAID 0）</td>
+                                                <td class="p-3 font-mono">4</td>
+                                                <td class="p-3">兼顧高效能與高容錯（優於 RAID 0+1）</td>
+                                            </tr>
+                                        </tbody>
+                                    </table>
+                                </div>
+                                <div class="bg-osBg p-4 rounded-xl border border-osBorder font-mono text-xs text-slate-200 space-y-1.5">
+                                    <div class="text-emerald-400 font-bold">XOR 同位元救援公式（RAID 3 / 4 / 5）：</div>
+                                    <div>寫入計算：P = D0 ⊕ D1 ⊕ D2 ⊕ D3</div>
+                                    <div>若 D3 故障重建：D3 = D0 ⊕ D1 ⊕ D2 ⊕ P</div>
+                                </div>
+                            </div>
+                        `
+                    },
+                    {
+                        id: 'ch07-tab-5',
+                        label: '7-5 SSD 與 NAS / SAN 架構',
+                        html: `
+                            <div class="grid md:grid-cols-2 gap-6 text-sm text-slate-300">
+                                <div class="bg-osCard/70 border border-osBorder rounded-xl p-5 space-y-3">
+                                    <h3 class="text-lg font-bold text-sky-300">固態硬碟（SSD / Flash）特性</h3>
+                                    <ul class="space-y-2">
+                                        <li><strong class="text-white">無機械手臂：</strong>沒有 Seek Time 與 Rotational Latency，隨機讀取極快、抗震且省電。</li>
+                                        <li><strong class="text-white">寫入前必先抹除（Erase-before-Write）：</strong>讀取以 Page 為單位，但抹除以較大的 Block 為單位。</li>
+                                        <li><strong class="text-white">FTL 與磨損均衡（Wear Leveling）：</strong>Flash 寫入次數有限，需透過控制器平均分散寫入並搭配 <code class="text-emerald-300">TRIM</code> 指令回收無效頁。</li>
+                                    </ul>
+                                </div>
+                                <div class="bg-osCard/70 border border-osBorder rounded-xl p-5 space-y-3">
+                                    <h3 class="text-lg font-bold text-emerald-300">DAS / NAS / SAN 網路儲存比較</h3>
+                                    <ul class="space-y-2.5">
+                                        <li><strong class="text-white">DAS (直連儲存)：</strong>直接插在主機上（如內接 SATA/NVMe、外接 USB 硬碟），不經網路。</li>
+                                        <li><strong class="text-sky-300">NAS (網路附加儲存)：</strong>透過區域網路提供<strong class="text-white">檔案層級（File-level）</strong>共享（如 SMB/CIFS、NFS）。</li>
+                                        <li><strong class="text-amber-300">SAN (儲存區域網路)：</strong>高速專用網路（光纖通道/iSCSI）提供<strong class="text-white">區塊層級（Block-level）</strong>存取，伺服器視之為本機硬碟。</li>
+                                    </ul>
+                                </div>
+                            </div>
+                        `
+                    }
+                ],
+                scenarioCards: [
+                    {
+                        tag: '7-1 I/O 控制',
+                        title: '📦 等網購包裹：狂刷物流網頁 vs. 簡訊通知？',
+                        question: '買了網購，每隔 10 秒就打開 App 刷新看貨到了沒（Polling），跟等超商傳簡訊通知再去領（Interrupt），哪一種比較不浪費你的時間？',
+                        answer: '簡訊通知（中斷驅動 Interrupt-Driven）',
+                        explain: '輪詢（Polling）就像一直空轉等貨，會把 CPU 吃滿；中斷驅動則讓 CPU 先去忙別的事，裝置準備好再主動發訊號提醒！'
+                    },
+                    {
+                        tag: '7-2 Spooling',
+                        title: '🖨️ 期末印報告：10 個人同時按列印會混成同一張嗎？',
+                        question: '電腦教室只有一台印表機，10 位同學同時按下「列印」，為什麼不會第一行印小明、第二行印小華？',
+                        answer: '靠 Spooling（多工緩衝）排隊！',
+                        explain: 'OS 會先把每個人的列印工作存成磁碟暫存檔，再由列印背景程式一份一份依序送給印表機，實現獨佔裝置的虛擬共享。'
+                    },
+                    {
+                        tag: '7-3 磁碟排程',
+                        title: '🛗 大樓電梯：SCAN 演算法為什麼又叫電梯演算法？',
+                        question: '如果在 5 樓叫電梯，電梯先往頂樓順路接完所有上樓的人，再折返接下樓的人，這對應哪一種磁碟排程？如果一直有新請求插隊在眼前，哪一種排程會讓遠方的人等到飢餓？',
+                        answer: '電梯＝SCAN；會造成遠方飢餓＝SSTF',
+                        explain: 'SSTF 永遠找最近的磁柱，若附近不斷湧入新請求，邊緣磁柱就會發生飢餓（Starvation）；SCAN 則像電梯來回掃描，徹底消除飢餓！'
+                    },
+                    {
+                        tag: '7-4 RAID 陣列',
+                        title: '💾 重要畢業專題：選 RAID 0 還是 RAID 1 / RAID 5？',
+                        question: '你買了 2 顆硬碟組 RAID 0 追求極致讀寫速度，某天其中 1 顆突然故障，你的畢業專題檔案救得回來嗎？',
+                        answer: '救不回來！（RAID 0 零容錯）',
+                        explain: 'RAID 0 把資料切碎分散在兩顆硬碟且無任何備份，壞一顆等於全毀；重要資料至少要選鏡像的 RAID 1 或具備同位元容錯的 RAID 5/6。'
+                    }
+                ],
+                mindmap: {
+                    title: '第 7 章 裝置管理與儲存系統 (I/O & Storage)',
+                    badge: 'ROOT',
+                    children: [
+                        {
+                            title: '7-1 I/O 硬體與控制方式',
+                            badge: 'HW',
+                            children: [
+                                { title: 'Port、Bus、Controller、Memory-Mapped I/O' },
+                                { title: '傳輸控制：Polling (忙碌等待) → Interrupt (中斷驅動) → DMA (批次直存記憶體)' }
+                            ]
+                        },
+                        {
+                            title: '7-2 核心 I/O 子系統',
+                            badge: 'KERNEL',
+                            children: [
+                                { title: 'Buffering (速度/大小緩衝)、Caching (高速複本)、Spooling (印表機排隊)' },
+                                { title: 'I/O 排程、裝置預約、錯誤處理、Blocking vs. Non-blocking / Async I/O' }
+                            ]
+                        },
+                        {
+                            title: '7-3 磁碟存取與六大排程',
+                            badge: 'DISK',
+                            children: [
+                                { title: '存取時間 = Seek Time (最大宗) + Rotational Latency + Transfer Time' },
+                                { title: '排程演算法：FCFS、SSTF (易飢餓)、SCAN (電梯)、C-SCAN (均勻等待)、LOOK、C-LOOK' }
+                            ]
+                        },
+                        {
+                            title: '7-4 RAID 磁碟陣列',
+                            badge: 'RAID',
+                            children: [
+                                { title: 'RAID 0 (極速無容錯)｜RAID 1 (鏡像 50% 空間)｜RAID 5 (分散 XOR，容壞 1 顆)' },
+                                { title: 'RAID 6 (雙重同位，容壞 2 顆)｜RAID 10 (先鏡像再條帶，高效高容錯)' }
+                            ]
+                        },
+                        {
+                            title: '7-5 SSD 與網路儲存架構',
+                            badge: 'MODERN',
+                            children: [
+                                { title: 'SSD：無機械延遲、Erase-before-Write、Wear Leveling 磨損均衡與 TRIM' },
+                                { title: 'DAS (直連) vs. NAS (網路檔案層級 SMB/NFS) vs. SAN (高速區塊層級)' }
+                            ]
+                        }
+                    ]
+                },
+                audio: {
+                    ep: 'OS PODCAST // EP.07',
+                    title: '第 7 章 裝置管理：雙人對談語音導讀',
+                    filename: 'ch07_audio.m4a',
+                    showNotes: [
+                        '從輪詢、中斷到 DMA：作業系統如何讓高速 CPU 不被慢速周邊硬體拖垮？',
+                        '一次搞懂 Buffering、Caching 與 Spooling 三大容易混淆的核心 I/O 機制。',
+                        '硬碟六大排程演算法大車拚：為什麼 C-LOOK 是實務上效率與公平的雙料冠軍？',
+                        'RAID 0/1/5/6/10 容錯與 XOR 重建原理解析，以及 SSD、NAS 與 SAN 的選型關鍵。'
+                    ]
+                },
+                warmupQuestions: [
+                    {
+                        type: '是非題',
+                        q: 'DMA（直接記憶體存取）允許高速周邊裝置不經由 CPU 逐字搬移，直接將大量資料寫入主記憶體，待整批完成後才發出一次中斷通知 CPU。',
+                        options: ['O (正確)', 'X (錯誤)'],
+                        answer: 0,
+                        explain: 'DMA 大幅減少 CPU 處理中斷的次數，特別適合磁碟與網路卡等高速區塊型裝置。'
+                    },
+                    {
+                        type: '是非題',
+                        q: 'Spooling（多工緩衝）技術常用於印表機等獨佔裝置，讓多個行程的列印請求先存成磁碟檔案再依序輸出，避免輸出內容交錯混亂。',
+                        options: ['O (正確)', 'X (錯誤)'],
+                        answer: 0,
+                        explain: 'Spooling（Simultaneous Peripheral Operation On-Line）可將獨佔慢速裝置虛擬化為多人可同時送件的服務。'
+                    },
+                    {
+                        type: '是非題',
+                        q: '在磁碟排程演算法中，SSTF（最短搜尋時間優先）雖然移動距離短，但可能導致邊緣磁柱的請求長期得不到服務而發生飢餓（Starvation）。',
+                        options: ['O (正確)', 'X (錯誤)'],
+                        answer: 0,
+                        explain: '若磁頭附近不斷有新請求到達，距離較遠的請求就會被無限期延後。'
+                    },
+                    {
+                        type: '是非題',
+                        q: 'RAID 0 採用資料條帶化（Striping），不僅能大幅提升讀寫速度，還能夠在損壞一顆硬碟時自動復原所有資料。',
+                        options: ['O (正確)', 'X (錯誤)'],
+                        answer: 1,
+                        explain: 'RAID 0 沒有任何冗餘備份或同位檢查碼，不具備容錯能力，任一顆硬碟故障即導致整個陣列資料毀損。'
+                    },
+                    {
+                        type: '是非題',
+                        q: '固態硬碟（SSD）因為沒有機械磁臂與旋轉碟片，因此不需要考量傳統硬碟的搜尋時間（Seek Time）與旋轉延遲（Rotational Latency）。',
+                        options: ['O (正確)', 'X (錯誤)'],
+                        answer: 0,
+                        explain: 'SSD 以快閃記憶體電子訊號直接定址，隨機存取延遲極低，但需處理抹除與磨損均衡（Wear Leveling）。'
+                    },
+                    {
+                        type: '選擇題',
+                        q: '哪一種磁碟排程演算法像電梯一樣，沿單一方向移動並服務沿途請求，但「只走到該方向最後一個請求就立刻折返」，不會空跑到磁碟最邊緣？',
+                        options: ['(A) FCFS', '(B) SCAN', '(C) C-SCAN', '(D) LOOK'],
+                        answer: 3,
+                        explain: 'LOOK 是 SCAN 的改良版，只移動到該方向最後一個請求處即折返，省去無謂的邊界空跑。'
+                    },
+                    {
+                        type: '選擇題',
+                        q: 'C-SCAN 相較於傳統 SCAN 演算法，最主要的優點為何？',
+                        options: ['(A) 總移動距離一定最短', '(B) 提供更均勻的等待時間（Uniform Wait Time）', '(C) 完全不需要排序請求佇列', '(D) 專門給 SSD 使用'],
+                        answer: 1,
+                        explain: 'C-SCAN 單向服務並快速折返起點重新掃描，避免剛掃過的區域在折返時獲得過高優先權，使各磁柱等待時間更均勻。'
+                    },
+                    {
+                        type: '選擇題',
+                        q: '若公司有 4 顆 4TB 硬碟，希望組成「可容許同時損壞 1 顆硬碟且可用空間最大化」的陣列，最適合選擇哪一種 RAID 等級？',
+                        options: ['(A) RAID 0（可用 16TB）', '(B) RAID 1（可用 8TB）', '(C) RAID 5（可用 12TB）', '(D) RAID 6（可用 8TB）'],
+                        answer: 2,
+                        explain: 'RAID 5 空間利用率為 (N-1)/N = 3/4 × 16TB = 12TB，且具備容許單顆硬碟故障的容錯能力。'
+                    },
+                    {
+                        type: '選擇題',
+                        q: '下列哪一種儲存架構是透過網路提供「檔案層級（File-level）」共享服務（如 SMB/NFS）？',
+                        options: ['(A) DAS', '(B) NAS', '(C) SAN', '(D) DMA'],
+                        answer: 1,
+                        explain: 'NAS（Network-Attached Storage）提供檔案層級存取；SAN 則提供區塊層級（Block-level）存取。'
+                    },
+                    {
+                        type: '選擇題',
+                        q: '傳統機械硬碟轉速為 6000 RPM（每分鐘 6000 轉），其「平均旋轉延遲（Average Rotational Latency）」約為多少毫秒？',
+                        options: ['(A) 1 ms', '(B) 5 ms', '(C) 10 ms', '(D) 20 ms'],
+                        answer: 1,
+                        explain: '6000 RPM = 每秒 100 轉 → 轉一圈需 10 ms → 平均旋轉延遲為半圈 = 5 ms。'
+                    }
+                ],
+                examMcDesc: '涵蓋磁碟排程計算、XOR 同位重建、RAID 容錯與 DMA 進階題',
+                examMcQuestions: [
+                    {
+                        q: '磁碟請求佇列為 98, 183, 37, 122, 14, 124, 65, 67，磁頭起始位於 53。若採用 FCFS 排程，磁頭總移動磁柱數為多少？',
+                        options: ['(A) 208', '(B) 236', '(C) 382', '(D) 640'],
+                        answer: 3,
+                        explain: '|98-53|+|183-98|+|37-183|+|122-37|+|14-122|+|124-14|+|65-124|+|67-65| = 45+85+146+85+108+110+59+2 = 640。'
+                    },
+                    {
+                        q: '承上題（起點 53），若改採 SSTF（最短搜尋時間優先）排程，磁頭總移動磁柱數為多少？',
+                        options: ['(A) 208', '(B) 236', '(C) 322', '(D) 640'],
+                        answer: 1,
+                        explain: '路徑 53→65→67→37→14→98→122→124→183，總距離 = 12+2+30+23+84+24+2+59 = 236。'
+                    },
+                    {
+                        q: '在 5 顆硬碟組成的 RAID 5 中，某條帶資料為 D0=1010、D1=1100、D2=0110、D3=1001，請問其同位檢查碼 P（XOR）應為何？',
+                        options: ['(A) 1001', '(B) 0110', '(C) 1111', '(D) 0000'],
+                        answer: 0,
+                        explain: '1010 ⊕ 1100 = 0110；0110 ⊕ 0110 = 0000；0000 ⊕ 1001 = 1001。'
+                    },
+                    {
+                        q: '為什麼實務上廣泛採用 RAID 5 而幾乎不使用 RAID 4？',
+                        options: [
+                            '(A) RAID 4 無法容錯',
+                            '(B) RAID 4 將所有同位元集中在同一顆專用硬碟，高頻寫入時該磁碟會成為嚴重效能瓶頸',
+                            '(C) RAID 5 不需要計算 XOR',
+                            '(D) RAID 4 至少需要 10 顆硬碟'
+                        ],
+                        answer: 1,
+                        explain: 'RAID 5 將同位檢查碼輪流分散存放在所有硬碟上，徹底消除 RAID 4 單一同位磁碟的寫入瓶頸。'
+                    },
+                    {
+                        q: '關於快取（Caching）與緩衝（Buffering）的差異，下列敘述何者最精確？',
+                        options: [
+                            '(A) 兩者完全相同，只是不同課本的翻譯',
+                            '(B) 快取區存放的是資料的高速複本；緩衝區可能存放著某資料在系統中的唯一副本',
+                            '(C) 緩衝區只能用在印表機，快取只能用在 CPU',
+                            '(D) 快取不佔用記憶體空間'
+                        ],
+                        answer: 1,
+                        explain: '快取強調「高速複本」以加速重複存取；緩衝則作為資料傳輸過程的中繼站，可能持有唯一尚未落盤的資料。'
+                    },
+                    {
+                        q: '關於 SSD 的「磨損均衡（Wear Leveling）」技術，其主要目的為何？',
+                        options: [
+                            '(A) 加快硬碟馬達轉速',
+                            '(B) 平均分散各快閃記憶體區塊的寫入與抹除次數，避免特定區塊提早損壞以延長 SSD 壽命',
+                            '(C) 將檔案壓縮成一半大小',
+                            '(D) 強制停用 TRIM 指令'
+                        ],
+                        answer: 1,
+                        explain: 'NAND Flash 每個區塊的 P/E（抹寫）次數有限，Wear Leveling 可防止熱門資料反覆覆寫同一區塊導致提早報廢。'
+                    }
+                ],
+                examSaQuestions: [
+                    {
+                        title: '【經典計算題 1】SCAN vs. LOOK 磁碟排程路徑追蹤',
+                        prompt: '磁碟磁柱範圍 0～199，目前磁頭在 53 且正往大號（199）移動，請求佇列為：98, 183, 37, 122, 14, 124, 65, 67。\n請分別計算 (1) SCAN 與 (2) LOOK 的服務順序與總移動磁柱數。',
+                        solution: '(1) SCAN（往 199 走到底再折返）：\n順序：53 → 65 → 67 → 98 → 122 → 124 → 183 → 199 → 37 → 14\n總移動距離 = (199 - 53) + (199 - 14) = 146 + 185 = 331 柱。\n\n(2) LOOK（只走到最大請求 183 即折返）：\n順序：53 → 65 → 67 → 98 → 122 → 124 → 183 → 37 → 14\n總移動距離 = (183 - 53) + (183 - 14) = 130 + 169 = 299 柱。\n（可回到「7-3 磁碟排程模擬器」對照路徑圖！）'
+                    },
+                    {
+                        title: '【陣列演算題 2】RAID 5 故障磁碟 XOR 重建',
+                        prompt: '某 RAID 5 陣列包含 4 顆資料碟（D0~D3）與 1 顆同位碟（P）。已知某位元組資料為：D0=11010010、D1=01101001、D3=10001110、P=00110101，若 D2 硬碟突然故障，請用 XOR 推算 D2 的原始資料。',
+                        solution: '公式：D2 = D0 ⊕ D1 ⊕ D3 ⊕ P\n• D0 ⊕ D1 = 11010010 ⊕ 01101001 = 10111011\n• 10111011 ⊕ D3 (10001110) = 00110101\n• 00110101 ⊕ P (00110101) = 00000000\n▶ 結論：故障硬碟 D2 的原始資料為 00000000。'
+                    },
+                    {
+                        title: '【觀念比較題 3】Polling、Interrupt 與 DMA 的效能取捨',
+                        prompt: '請說明 Polling、Interrupt-Driven 與 DMA 三種 I/O 控制方式的運作差異，並各舉一個最適合的硬體裝置例子。',
+                        solution: '• Polling：CPU 不斷輪詢狀態位元，零中斷開銷但浪費 CPU；適合極高速且回應時間比中斷處理還短的特殊裝置。\n• Interrupt-Driven：裝置就緒才發中斷，CPU 可先做別的事；適合低速、少量資料裝置（如鍵盤、滑鼠）。\n• DMA：由 DMA 控制器整批搬移資料到 RAM，完成才發一次中斷；適合高速大量資料裝置（如硬碟、SSD、高速網卡）。'
+                    },
+                    {
+                        title: '【架構分析題 4】硬碟存取時間組成與優化方向',
+                        prompt: '請寫出傳統機械硬碟（HDD）單次存取時間的三大組成，並解釋為何作業系統的磁碟排程演算法主要聚焦於降低第一項？',
+                        solution: '三大組成：存取時間 = Seek Time（搜尋時間）+ Rotational Latency（旋轉延遲）+ Transfer Time（傳輸時間）。\n原因：Seek Time 涉及實體磁臂的加減速機械移動，通常耗時數毫秒至十數毫秒，佔總延遲比例最大；因此透過排程演算法（如 LOOK/C-LOOK）縮短磁臂來回移動距離，對整體 I/O 吞吐量提升最顯著。'
+                    }
+                ]
+            }
+        };
+
+        /* =========================================================
+           2. 章節切換與主畫面渲染控制器
+           ========================================================= */
+        function handleChapterSwitch(selectEl) {
+            const val = selectEl.value;
+            if (CHAPTER_DATA[val]) {
+                loadChapter(val);
+            } else {
+                const label = selectEl.options[selectEl.selectedIndex].text;
+                showToast(`「${label}」將於後續套用本模板建置！目前可自由切換 Ch.05、Ch.06 與 Ch.07。`);
+                selectEl.value = currentChapterId;
+            }
+        }
+
+        function switchChapterQuick(chId) {
+            const selectEl = document.getElementById('chapterSelect');
+            if (selectEl) selectEl.value = chId;
+            loadChapter(chId);
+        }
+
+        function loadChapter(chId) {
+            const data = CHAPTER_DATA[chId];
+            if (!data) return;
+            currentChapterId = chId;
+
+            // 1. 渲染 Hero 區塊
+            const hero = document.getElementById('heroSection');
+            hero.innerHTML = `
+                <div class="bg-osCard/90 border-b border-osBorder px-4 py-2.5 flex items-center justify-between">
+                    <div class="flex items-center gap-2 font-mono text-xs text-slate-400 truncate">
+                        <span class="text-emerald-400">●</span>
+                        <span>${data.terminalPath}</span>
+                    </div>
+                    <span class="font-mono text-[11px] text-sky-400 bg-sky-500/10 border border-sky-500/30 px-2 py-0.5 rounded shrink-0">${data.badgeText}</span>
+                </div>
+                <div class="p-6 sm:p-8 grid lg:grid-cols-3 gap-6 items-center">
+                    <div class="lg:col-span-2 space-y-4">
+                        <h1 class="text-3xl sm:text-4xl font-extrabold text-white tracking-tight">${data.title}</h1>
+                        <p class="text-sm sm:text-base text-slate-300 leading-relaxed">${data.description}</p>
+                        <div class="flex flex-wrap gap-3 pt-2">
+                            <a href="#section-notes" class="px-5 py-2.5 rounded-xl bg-sky-500 hover:bg-sky-400 text-slate-950 font-bold text-sm transition shadow-lg shadow-sky-500/20">開始閱讀重點</a>
+                            <a href="#section-warmup" class="px-5 py-2.5 rounded-xl bg-osCard hover:bg-slate-700 text-emerald-300 border border-emerald-500/40 font-bold text-sm transition">直接挑戰牛刀小試 (10題)</a>
+                            ${Object.values(CHAPTER_DATA).filter(c => c.id !== chId).map(other => `
+                                <button onclick="switchChapterQuick('${other.id}')" class="px-3.5 py-2.5 rounded-xl bg-osBg hover:bg-osCard text-sky-300 border border-osBorder font-mono text-xs transition">
+                                    ⇄ ${other.code}
+                                </button>
+                            `).join('')}
+                        </div>
+                    </div>
+                    <div class="bg-osBg/90 border border-osBorder rounded-xl p-4 font-mono text-xs space-y-2.5">
+                        <div class="text-slate-400 border-b border-osBorder pb-2 flex justify-between">
+                            <span>CHAPTER_MODULES</span>
+                            <span class="text-emerald-400">READY</span>
+                        </div>
+                        ${data.inventory.map(item => `
+                            <div class="flex items-center justify-between">
+                                <span class="text-slate-300">${item[0]}</span>
+                                <span class="${item[2]} font-bold">${item[1]}</span>
+                            </div>
+                        `).join('')}
+                    </div>
+                </div>
+            `;
+
+            // 2. 渲染重點分頁
+            const tabBtns = document.getElementById('noteTabButtons');
+            tabBtns.innerHTML = data.noteTabs.map((t, idx) => `
+                <button id="btn-${t.id}" onclick="switchNoteTab('${t.id}')"
+                    class="note-tab-btn px-4 py-2.5 rounded-xl text-sm font-bold transition ${idx === 0 ? 'bg-sky-500 text-slate-950' : 'bg-osCard text-slate-300 border border-osBorder hover:border-sky-400'}">
+                    ${t.label}
+                </button>
+            `).join('');
+            document.getElementById('noteTabContent').innerHTML = data.noteTabs[0].html;
+
+            // 3. 渲染生活化翻轉小卡
+            renderScenarioCards(data.scenarioCards);
+
+            // 4. 渲染互動心智圖
+            renderMindmap(data.mindmap);
+
+            // 5. 渲染語音播放器
+            renderAudioPlayer(data.audio);
+
+            // 6. 渲染牛刀小試與課後測驗
+            renderWarmup(data.warmupQuestions);
+            renderExam(data.examMcQuestions, data.examSaQuestions, data.examMcDesc);
+
+            // 7. 初始化對應章節模擬器（若在第一個分頁則直接跑）
+            if (chId === 'ch05') runPageSim('FIFO');
+            if (chId === 'ch06') runInodeSim(30);
+            if (chId === 'ch07') runDiskSim('FCFS');
+
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+            setTimeout(updateScrollSpy, 150);
+        }
+
+        function switchNoteTab(tabId) {
+            const data = CHAPTER_DATA[currentChapterId];
+            if (!data) return;
+            const target = data.noteTabs.find(t => t.id === tabId);
+            if (!target) return;
+
+            document.getElementById('noteTabContent').innerHTML = target.html;
+            document.querySelectorAll('.note-tab-btn').forEach(btn => {
+                btn.className = 'note-tab-btn px-4 py-2.5 rounded-xl text-sm font-bold bg-osCard text-slate-300 border border-osBorder hover:border-sky-400 transition';
+            });
+            const activeBtn = document.getElementById('btn-' + tabId);
+            if (activeBtn) {
+                activeBtn.className = 'note-tab-btn px-4 py-2.5 rounded-xl text-sm font-bold bg-sky-500 text-slate-950 transition';
+            }
+
+            if (tabId === 'ch05-tab-2') runPageSim('FIFO');
+            if (tabId === 'ch06-tab-4') runInodeSim(30);
+            if (tabId === 'ch07-tab-3') runDiskSim('FCFS');
+        }
+
+        /* =========================================================
+           3. 生活化翻卡、互動心智圖、語音播放器渲染
+           ========================================================= */
+        function renderScenarioCards(cards) {
+            const grid = document.getElementById('scenarioCardsGrid');
+            grid.innerHTML = cards.map((c, idx) => `
+                <div class="flip-card cursor-pointer h-64" onclick="this.classList.toggle('flipped')" style="perspective: 1000px;">
+                    <div class="flip-card-inner relative w-full h-full">
+                        <!-- 正面 -->
+                        <div class="flip-front absolute inset-0 os-window rounded-2xl p-4 flex flex-col justify-between border border-osBorder hover:border-sky-400/60 transition">
+                            <div>
+                                <span class="font-mono text-[11px] text-sky-400 bg-sky-500/10 px-2 py-0.5 rounded">${c.tag}</span>
+                                <h4 class="font-bold text-white text-sm mt-2 leading-snug">${c.title}</h4>
+                                <p class="text-xs text-slate-300 mt-2 leading-relaxed">${c.question}</p>
+                            </div>
+                            <div class="text-right font-mono text-[11px] text-emerald-400">點擊翻看解答 ↻</div>
+                        </div>
+                        <!-- 背面 -->
+                        <div class="flip-back absolute inset-0 bg-osCard rounded-2xl p-4 flex flex-col justify-between border border-emerald-500/50">
+                            <div>
+                                <span class="font-mono text-[11px] text-emerald-300 bg-emerald-500/15 px-2 py-0.5 rounded">ANSWER #${idx + 1}</span>
+                                <div class="font-bold text-emerald-300 text-sm mt-2">${c.answer}</div>
+                                <p class="text-xs text-slate-200 mt-2 leading-relaxed">${c.explain}</p>
+                            </div>
+                            <div class="text-right font-mono text-[11px] text-slate-400">再次點擊翻回 ↻</div>
+                        </div>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function renderMindmap(root) {
+            const container = document.getElementById('mindmapContainer');
+            container.innerHTML = `
+                <div class="space-y-4">
+                    <div class="inline-flex items-center gap-2.5 bg-sky-500/15 border border-sky-400/50 px-4 py-2.5 rounded-xl">
+                        <span class="font-mono text-xs bg-sky-500 text-slate-950 font-bold px-2 py-0.5 rounded">${root.badge}</span>
+                        <span class="font-bold text-white text-base sm:text-lg">${root.title}</span>
+                    </div>
+                    <div class="pl-3 sm:pl-6 border-l-2 border-osBorder space-y-3">
+                        ${root.children.map((branch, idx) => `
+                            <div class="bg-osCard/60 border border-osBorder rounded-xl overflow-hidden">
+                                <button onclick="toggleMindmapNode('mm-${idx}')" class="w-full px-4 py-3 flex items-center justify-between text-left hover:bg-osCard transition">
+                                    <div class="flex items-center gap-2.5">
+                                        <span class="font-mono text-[11px] bg-amber-500/15 text-amber-300 border border-amber-500/30 px-2 py-0.5 rounded">${branch.badge}</span>
+                                        <span class="font-bold text-slate-100 text-sm sm:text-base">${branch.title}</span>
+                                    </div>
+                                    <span id="mm-icon-${idx}" class="font-mono text-sky-400 text-sm">▼</span>
+                                </button>
+                                <div id="mm-${idx}" class="mindmap-branch px-4 pb-3.5 pt-1 border-t border-osBorder/60 space-y-2">
+                                    ${branch.children.map(leaf => `
+                                        <div class="flex items-start gap-2 text-xs sm:text-sm text-slate-300 pl-2">
+                                            <span class="text-emerald-400 mt-0.5">▸</span>
+                                            <span>${leaf.title}</span>
+                                        </div>
+                                    `).join('')}
+                                </div>
+                            </div>
+                        `).join('')}
+                    </div>
+                </div>
+            `;
+        }
+
+        function toggleMindmapNode(id) {
+            const el = document.getElementById(id);
+            const idx = id.replace('mm-', '');
+            const icon = document.getElementById('mm-icon-' + idx);
+            if (!el) return;
+            const isHidden = el.classList.toggle('hidden');
+            if (icon) icon.textContent = isHidden ? '▶' : '▼';
+        }
+
+        function toggleAllMindmap(expand) {
+            document.querySelectorAll('.mindmap-branch').forEach((el, idx) => {
+                el.classList.toggle('hidden', !expand);
+                const icon = document.getElementById('mm-icon-' + idx);
+                if (icon) icon.textContent = expand ? '▼' : '▶';
+            });
+        }
+
+        function renderAudioPlayer(audio) {
+            const container = document.getElementById('audioContainer');
+            const mp3Fallback = audio.filename.replace(/\.m4a$/i, '.mp3');
+            container.innerHTML = `
+                <div class="grid lg:grid-cols-5 gap-6 items-center">
+                    <div class="lg:col-span-2 bg-osBg border border-osBorder rounded-2xl p-5 space-y-4">
+                        <div class="flex items-center justify-between">
+                            <span class="font-mono text-xs text-emerald-400 bg-emerald-500/10 border border-emerald-500/30 px-2.5 py-0.5 rounded">${audio.ep}</span>
+                            <span class="font-mono text-xs text-slate-400">${audio.filename}</span>
+                        </div>
+                        <h3 class="text-lg font-bold text-white">${audio.title}</h3>
+                        <audio id="chapterAudioEl" controls class="w-full rounded-lg">
+                            <source src="${audio.filename}" type="audio/mp4">
+                            <source src="${mp3Fallback}" type="audio/mpeg">
+                            您的瀏覽器不支援音訊播放。
+                        </audio>
+                        <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+                            <div class="flex items-center gap-1.5 font-mono text-xs">
+                                <span class="text-slate-400">倍速：</span>
+                                <button onclick="setAudioSpeed(1)" class="px-2 py-1 rounded bg-osCard hover:bg-sky-500 hover:text-slate-950 transition">1.0x</button>
+                                <button onclick="setAudioSpeed(1.25)" class="px-2 py-1 rounded bg-osCard hover:bg-sky-500 hover:text-slate-950 transition">1.25x</button>
+                                <button onclick="setAudioSpeed(1.5)" class="px-2 py-1 rounded bg-osCard hover:bg-sky-500 hover:text-slate-950 transition">1.5x</button>
+                            </div>
+                            <label class="cursor-pointer px-3 py-1.5 rounded-lg bg-sky-500/15 hover:bg-sky-500/25 text-sky-300 border border-sky-500/40 text-xs font-semibold transition">
+                                📂 載入本機音檔試聽
+                                <input type="file" accept="audio/*" class="hidden" onchange="loadLocalAudio(event)">
+                            </label>
+                        </div>
+                    </div>
+                    <div class="lg:col-span-3 space-y-3">
+                        <div class="font-mono text-xs text-sky-400">SHOW NOTES // 本集收聽重點</div>
+                        <ul class="space-y-2.5">
+                            ${audio.showNotes.map((note, idx) => `
+                                <li class="flex items-start gap-3 bg-osCard/60 border border-osBorder rounded-xl p-3.5 text-sm text-slate-200">
+                                    <span class="font-mono text-xs font-bold bg-sky-500/20 text-sky-300 px-2 py-0.5 rounded shrink-0">0${idx + 1}</span>
+                                    <span>${note}</span>
+                                </li>
+                            `).join('')}
+                        </ul>
+                    </div>
+                </div>
+            `;
+        }
+
+        function setAudioSpeed(rate) {
+            const el = document.getElementById('chapterAudioEl');
+            if (el) {
+                el.playbackRate = rate;
+                showToast(`已切換播放速度為 ${rate}x`);
+            }
+        }
+
+        function loadLocalAudio(evt) {
+            const file = evt.target.files && evt.target.files[0];
+            if (!file) return;
+            const el = document.getElementById('chapterAudioEl');
+            if (el) {
+                el.src = URL.createObjectURL(file);
+                el.play().catch(() => {});
+                showToast(`已載入本機音檔：${file.name}`);
+            }
+        }
+
+        /* =========================================================
+           4. Ch.05 互動模擬器：分頁替換演算法 (FIFO / LRU / OPT)
+           ========================================================= */
+        const pageRefSeq = [1, 2, 3, 4, 2, 1, 5, 6, 2, 1, 2, 3, 7, 6, 3, 2, 1, 2, 3];
+        const pageFrameCount = 4;
+
+        function runPageSim(algo) {
+            const table = document.getElementById('pageSimTable');
+            if (!table) return;
+
+            document.querySelectorAll('.pagesim-btn').forEach(btn => {
+                if (btn.dataset.algo === algo) {
+                    btn.className = 'pagesim-btn px-3.5 py-1.5 rounded-lg font-mono text-xs font-bold bg-sky-500 text-slate-950';
+                } else {
+                    btn.className = 'pagesim-btn px-3.5 py-1.5 rounded-lg font-mono text-xs font-bold bg-osCard text-slate-300 border border-osBorder hover:border-sky-400';
+                }
+            });
+
+            let frames = [];
+            let fifoPtr = 0;
+            let lastUsed = {};
+            let steps = [];
+            let faults = 0;
+
+            pageRefSeq.forEach((page, stepIdx) => {
+                const hit = frames.includes(page);
+                if (!hit) {
+                    faults++;
+                    if (frames.length < pageFrameCount) {
+                        frames.push(page);
+                    } else if (algo === 'FIFO') {
+                        frames[fifoPtr] = page;
+                        fifoPtr = (fifoPtr + 1) % pageFrameCount;
+                    } else if (algo === 'LRU') {
+                        let victimIdx = 0;
+                        let oldestUse = Infinity;
+                        frames.forEach((f, idx) => {
+                            if (lastUsed[f] < oldestUse) {
+                                oldestUse = lastUsed[f];
+                                victimIdx = idx;
+                            }
+                        });
+                        frames[victimIdx] = page;
+                    } else if (algo === 'OPT') {
+                        let victimIdx = 0;
+                        let farthest = -1;
+                        frames.forEach((f, idx) => {
+                            const nextUse = pageRefSeq.indexOf(f, stepIdx + 1);
+                            const dist = nextUse === -1 ? Infinity : nextUse;
+                            if (dist > farthest) {
+                                farthest = dist;
+                                victimIdx = idx;
+                            }
+                        });
+                        frames[victimIdx] = page;
+                    }
+                }
+                lastUsed[page] = stepIdx;
+                steps.push({ page, hit, snapshot: [...frames] });
+            });
+
+            const totalEl = document.getElementById('pageSimTotalFaults');
+            if (totalEl) totalEl.textContent = `${faults} 次`;
+
+            let html = `
+                <thead>
+                    <tr class="border-b border-osBorder text-slate-400">
+                        <th class="p-2 text-left bg-osCard/60 sticky left-0">序列</th>
+                        ${steps.map(s => `<th class="p-2 text-sky-300 font-bold">${s.page}</th>`).join('')}
+                    </tr>
+                </thead>
+                <tbody>
+            `;
+
+            for (let row = 0; row < pageFrameCount; row++) {
+                html += `<tr class="border-b border-osBorder/50">
+                    <td class="p-2 text-left text-slate-400 bg-osCard/40 sticky left-0">F${row}</td>
+                    ${steps.map(s => {
+                        const val = s.snapshot[row] !== undefined ? s.snapshot[row] : '·';
+                        const isNew = !s.hit && val === s.page;
+                        const cls = isNew ? 'text-amber-300 font-bold bg-amber-500/15' : 'text-slate-200';
+                        return `<td class="p-2 ${cls}">${val}</td>`;
+                    }).join('')}
+                </tr>`;
+            }
+
+            html += `
+                <tr>
+                    <td class="p-2 text-left text-slate-400 bg-osCard/60 sticky left-0">狀態</td>
+                    ${steps.map(s => s.hit
+                        ? `<td class="p-2 text-emerald-400 font-bold">H</td>`
+                        : `<td class="p-2 text-rose-400 font-bold bg-rose-500/10">F</td>`
+                    ).join('')}
+                </tr>
+                </tbody>
+            `;
+            table.innerHTML = html;
+
+            const notes = {
+                FIFO: '⚠️ <strong>FIFO（14 次錯誤）：</strong>嚴格依照進入順序替換最老的頁框，無法辨識剛被頻繁存取的熱門頁面，且可能發生貝萊迪異常。',
+                LRU: '✅ <strong>LRU（10 次錯誤）：</strong>每次淘汰最久未被存取的頁面，充分發揮「時間局部性」，比 FIFO 少了 4 次昂貴的磁碟 I/O，且絕不會發生貝萊迪異常！',
+                OPT: '🏆 <strong>OPT（8 次錯誤）：</strong>預知未來並淘汰最久以後才會用到的頁面，是理論上的最低分頁錯誤率天花板（Benchmark）。'
+            };
+            const noteEl = document.getElementById('pageSimNote');
+            if (noteEl) noteEl.innerHTML = notes[algo];
+        }
+
+        /* =========================================================
+           5. Ch.06 互動模擬器：UNIX inode 檔案位移與磁碟 I/O 計算
+           ========================================================= */
+        function runInodeSim(kb) {
+            const cardsEl = document.getElementById('inodeSimCards');
+            if (!cardsEl) return;
+
+            document.querySelectorAll('.inodesim-btn').forEach(btn => {
+                if (Number(btn.dataset.kb) === kb) {
+                    btn.className = 'inodesim-btn px-3.5 py-1.5 rounded-lg font-mono text-xs font-bold bg-emerald-500 text-slate-950';
+                } else {
+                    btn.className = 'inodesim-btn px-3.5 py-1.5 rounded-lg font-mono text-xs font-bold bg-osCard text-slate-300 border border-osBorder hover:border-emerald-400';
+                }
+            });
+
+            let level = 0;
+            if (kb < 48) level = 0;
+            else if (kb < 48 + 4096) level = 1;
+            else if (kb < 48 + 4096 + 4194304) level = 2;
+            else level = 3;
+
+            const ioCount = level + 1;
+            const ioEl = document.getElementById('inodeSimIO');
+            if (ioEl) ioEl.textContent = `${ioCount} 次`;
+
+            const levels = [
+                { name: '直接指標 (12 個)', range: '0 ~ 48 KB', io: '1 次 I/O' },
+                { name: '單層間接 (1024 塊)', range: '48 KB ~ 4 MB', io: '2 次 I/O' },
+                { name: '雙層間接 (1024² 塊)', range: '4 MB ~ 4 GB', io: '3 次 I/O' },
+                { name: '三層間接 (1024³ 塊)', range: '4 GB ~ 4 TB', io: '4 次 I/O' }
+            ];
+
+            cardsEl.innerHTML = levels.map((lv, idx) => `
+                <div class="p-3 rounded-xl border transition ${idx === level ? 'bg-emerald-500/20 border-emerald-400 text-white shadow-lg shadow-emerald-500/10' : 'bg-osCard/50 border-osBorder text-slate-400'}">
+                    <div class="font-bold ${idx === level ? 'text-emerald-300' : 'text-slate-300'}">${lv.name}</div>
+                    <div class="mt-1 text-[11px]">範圍：${lv.range}</div>
+                    <div class="mt-1 text-[11px] font-bold">${idx === level ? '▶ 命中：' + lv.io : lv.io}</div>
+                </div>
+            `).join('');
+
+            const notes = [
+                '✅ <strong>命中直接指標：</strong>位移 30 KB 落在前 48 KB（12 × 4KB）內，直接透過 inode 指標讀取目標資料塊，僅需 <strong>1 次</strong>磁碟 I/O。',
+                '📌 <strong>命中單層間接：</strong>位移 60 KB 超過 48 KB，需先讀「單層索引塊」再讀「資料塊」，共 <strong>2 次</strong>磁碟 I/O。',
+                '📌 <strong>命中雙層間接：</strong>位移 20 MB 超過 4 MB，需依序讀「一級索引 → 二級索引 → 資料塊」，共 <strong>3 次</strong>磁碟 I/O。',
+                '🚀 <strong>命中三層間接：</strong>位移 5 GB 超過 4 GB，需經三層索引區塊定位資料塊，共 <strong>4 次</strong>磁碟 I/O，支援高達 4 TB 的超大檔案！'
+            ];
+            const noteEl = document.getElementById('inodeSimNote');
+            if (noteEl) noteEl.innerHTML = notes[level];
+        }
+
+        /* =========================================================
+           6. Ch.07 互動模擬器：六大磁碟排程演算法 SVG 視覺化
+           ========================================================= */
+        function runDiskSim(algo) {
+            const svg = document.getElementById('diskSimSvg');
+            if (!svg) return;
+
+            document.querySelectorAll('.disksim-btn').forEach(btn => {
+                if (btn.dataset.algo === algo) {
+                    btn.className = 'disksim-btn px-3 py-1.5 rounded-lg font-mono text-xs font-bold bg-sky-500 text-slate-950';
+                } else {
+                    btn.className = 'disksim-btn px-3 py-1.5 rounded-lg font-mono text-xs font-bold bg-osCard text-slate-300 border border-osBorder hover:border-sky-400';
+                }
+            });
+
+            const start = 53;
+            const req = [98, 183, 37, 122, 14, 124, 65, 67];
+            let path = [start];
+
+            if (algo === 'FCFS') {
+                path = [start, ...req];
+            } else if (algo === 'SSTF') {
+                let left = [...req];
+                let cur = start;
+                while (left.length) {
+                    left.sort((a, b) => Math.abs(a - cur) - Math.abs(b - cur));
+                    cur = left.shift();
+                    path.push(cur);
+                }
+            } else if (algo === 'SCAN') {
+                const up = req.filter(x => x >= start).sort((a, b) => a - b);
+                const down = req.filter(x => x < start).sort((a, b) => b - a);
+                path = [start, ...up, 199, ...down];
+            } else if (algo === 'CSCAN') {
+                const up = req.filter(x => x >= start).sort((a, b) => a - b);
+                const down = req.filter(x => x < start).sort((a, b) => a - b);
+                path = [start, ...up, 199, 0, ...down];
+            } else if (algo === 'LOOK') {
+                const up = req.filter(x => x >= start).sort((a, b) => a - b);
+                const down = req.filter(x => x < start).sort((a, b) => b - a);
+                path = [start, ...up, ...down];
+            } else if (algo === 'CLOOK') {
+                const up = req.filter(x => x >= start).sort((a, b) => a - b);
+                const down = req.filter(x => x < start).sort((a, b) => a - b);
+                path = [start, ...up, ...down];
+            }
+
+            let total = 0;
+            for (let i = 1; i < path.length; i++) {
+                total += Math.abs(path[i] - path[i - 1]);
+            }
+
+            const totalEl = document.getElementById('diskSimTotal');
+            if (totalEl) totalEl.textContent = `${total} 柱`;
+            const seqEl = document.getElementById('diskSimSeq');
+            if (seqEl) seqEl.textContent = `服務路徑：${path.join(' → ')}`;
+
+            const padX = 35;
+            const width = 630;
+            const scaleX = val => padX + (val / 199) * width;
+            const stepY = 170 / Math.max(path.length - 1, 1);
+
+            let svgHtml = `
+                <line x1="${padX}" y1="28" x2="${padX + width}" y2="28" stroke="#475569" stroke-width="2" />
+                ${[0, 50, 100, 150, 199].map(tick => `
+                    <line x1="${scaleX(tick)}" y1="22" x2="${scaleX(tick)}" y2="34" stroke="#64748b" stroke-width="1.5" />
+                    <text x="${scaleX(tick)}" y="16" fill="#94a3b8" font-size="11" text-anchor="middle" font-family="JetBrains Mono">${tick}</text>
+                `).join('')}
+            `;
+
+            const points = path.map((val, idx) => `${scaleX(val).toFixed(1)},${(44 + idx * stepY).toFixed(1)}`).join(' ');
+            svgHtml += `<polyline points="${points}" fill="none" stroke="#38bdf8" stroke-width="2.5" stroke-linejoin="round" />`;
+
+            path.forEach((val, idx) => {
+                const cx = scaleX(val);
+                const cy = 44 + idx * stepY;
+                const fill = idx === 0 ? '#f59e0b' : '#10b981';
+                svgHtml += `
+                    <circle cx="${cx}" cy="${cy}" r="4.5" fill="${fill}" stroke="#0b1120" stroke-width="1.5" />
+                    <text x="${cx + (val > 175 ? -10 : 10)}" y="${cy + 4}" fill="#e2e8f0" font-size="10.5" text-anchor="${val > 175 ? 'end' : 'start'}" font-family="JetBrains Mono">${val}</text>
+                `;
+            });
+
+            svg.innerHTML = svgHtml;
+
+            const notes = {
+                FCFS: '⚠️ <strong>FCFS（640 柱）：</strong>完全依照請求到達順序服務，最公平但磁頭大幅度來回擺盪，效能最差。',
+                SSTF: '⚡ <strong>SSTF（236 柱）：</strong>永遠挑選離目前磁頭最近的請求，移動總距離很短，但高負載下易造成邊緣磁柱飢餓（Starvation）。',
+                SCAN: '🛗 <strong>SCAN（331 柱）：</strong>像電梯往 199 掃到底再折返服務小號磁柱，徹底消除飢餓問題。',
+                CSCAN: '🔄 <strong>C-SCAN（382 柱）：</strong>往 199 掃到底後快速跳回 0 再同向掃描，提供最均勻的等待時間。',
+                LOOK: '✅ <strong>LOOK（299 柱）：</strong>SCAN 的改良版，只走到最大請求 183 就折返，省去空跑到 199 的浪費。',
+                CLOOK: '🏆 <strong>C-LOOK（322 柱）：</strong>C-SCAN 的改良版，走到 183 後直接跳到最小請求 14，兼顧效率與均勻等待時間！'
+            };
+            const noteEl = document.getElementById('diskSimNote');
+            if (noteEl) noteEl.innerHTML = notes[algo];
+        }
+
+        /* =========================================================
+           7. 牛刀小試（10 題）渲染與自動計分
+           ========================================================= */
+        function renderWarmup(questions) {
+            const container = document.getElementById('warmupContainer');
+            container.innerHTML = questions.map((q, idx) => `
+                <div id="wq-card-${idx}" class="os-window rounded-2xl p-5 space-y-3 border border-osBorder">
+                    <div class="flex items-start gap-2.5">
+                        <span class="font-mono text-xs font-bold px-2 py-0.5 rounded shrink-0 ${q.type === '是非題' ? 'bg-amber-500/15 text-amber-300 border border-amber-500/30' : 'bg-sky-500/15 text-sky-300 border border-sky-500/30'}">Q${idx + 1} ${q.type}</span>
+                        <p class="text-sm sm:text-base font-medium text-white leading-relaxed">${q.q}</p>
+                    </div>
+                    <div class="grid sm:grid-cols-2 gap-2.5 pt-1">
+                        ${q.options.map((opt, oIdx) => `
+                            <label class="flex items-center gap-2.5 p-3 rounded-xl bg-osCard/60 border border-osBorder hover:border-sky-400/60 cursor-pointer text-xs sm:text-sm text-slate-200 transition">
+                                <input type="radio" name="wq-${idx}" value="${oIdx}" class="accent-sky-400 w-4 h-4 shrink-0">
+                                <span>${opt}</span>
+                            </label>
+                        `).join('')}
+                    </div>
+                    <div id="wq-exp-${idx}" class="hidden text-xs sm:text-sm p-3.5 rounded-xl border"></div>
+                </div>
+            `).join('');
+
+            document.getElementById('warmupScoreBadge').textContent = '尚未評分';
+            document.getElementById('warmupResultMsg').textContent = '完成作答後，點擊右側按鈕立即自動計分並顯示每題詳解！';
+        }
+
+        function gradeWarmup() {
+            const questions = CHAPTER_DATA[currentChapterId].warmupQuestions;
+            let score = 0;
+            let answered = 0;
+
+            questions.forEach((q, idx) => {
+                const chosen = document.querySelector(`input[name="wq-${idx}"]:checked`);
+                const expEl = document.getElementById(`wq-exp-${idx}`);
+                const cardEl = document.getElementById(`wq-card-${idx}`);
+                expEl.classList.remove('hidden');
+
+                if (chosen) {
+                    answered++;
+                    const val = Number(chosen.value);
+                    if (val === q.answer) {
+                        score++;
+                        cardEl.style.borderColor = 'rgba(16, 185, 129, 0.6)';
+                        expEl.className = 'text-xs sm:text-sm p-3.5 rounded-xl border bg-emerald-500/10 border-emerald-500/40 text-emerald-200';
+                        expEl.innerHTML = `✅ <strong>答對了！</strong> ${q.explain}`;
+                    } else {
+                        cardEl.style.borderColor = 'rgba(244, 63, 94, 0.6)';
+                        expEl.className = 'text-xs sm:text-sm p-3.5 rounded-xl border bg-rose-500/10 border-rose-500/40 text-rose-200';
+                        expEl.innerHTML = `❌ <strong>答錯了！正確答案：${q.options[q.answer]}</strong><br>${q.explain}`;
+                    }
+                } else {
+                    cardEl.style.borderColor = 'rgba(245, 158, 11, 0.6)';
+                    expEl.className = 'text-xs sm:text-sm p-3.5 rounded-xl border bg-amber-500/10 border-amber-500/40 text-amber-200';
+                    expEl.innerHTML = `⚠️ <strong>尚未作答！正確答案：${q.options[q.answer]}</strong><br>${q.explain}`;
+                }
+            });
+
+            const pct = Math.round((score / questions.length) * 100);
+            document.getElementById('warmupScoreBadge').textContent = `得分：${score} / ${questions.length} (${pct}分)`;
+            document.getElementById('warmupResultMsg').innerHTML = `已完成批改（作答 ${answered}/${questions.length} 題）：<strong class="text-emerald-400">共答對 ${score} 題（${pct} 分）</strong>，詳解已展開於各題下方。`;
+            showToast(`牛刀小試批改完成：${pct} 分！`);
+        }
+
+        function resetWarmup() {
+            renderWarmup(CHAPTER_DATA[currentChapterId].warmupQuestions);
+            showToast('已重置牛刀小試作答紀錄。');
+        }
+
+        /* =========================================================
+           8. 課後測驗（進階選擇 + 經典計算簡答）渲染與批改
+           ========================================================= */
+        function renderExam(mcList, saList, mcDesc) {
+            const descEl = document.getElementById('examMcDesc');
+            if (descEl) descEl.textContent = mcDesc || '';
+
+            const mcContainer = document.getElementById('examMcContainer');
+            mcContainer.innerHTML = mcList.map((q, idx) => `
+                <div id="eq-card-${idx}" class="os-window rounded-2xl p-5 space-y-3 border border-osBorder">
+                    <div class="flex items-start gap-2.5">
+                        <span class="font-mono text-xs font-bold bg-indigo-500/15 text-indigo-300 border border-indigo-500/30 px-2 py-0.5 rounded shrink-0">進階 #${idx + 1}</span>
+                        <p class="text-sm sm:text-base font-medium text-white leading-relaxed">${q.q}</p>
+                    </div>
+                    <div class="grid sm:grid-cols-2 gap-2.5 pt-1">
+                        ${q.options.map((opt, oIdx) => `
+                            <label class="flex items-center gap-2.5 p-3 rounded-xl bg-osCard/60 border border-osBorder hover:border-sky-400/60 cursor-pointer text-xs sm:text-sm text-slate-200 transition">
+                                <input type="radio" name="eq-${idx}" value="${oIdx}" class="accent-sky-400 w-4 h-4 shrink-0">
+                                <span>${opt}</span>
+                            </label>
+                        `).join('')}
+                    </div>
+                    <div id="eq-exp-${idx}" class="hidden text-xs sm:text-sm p-3.5 rounded-xl border"></div>
+                </div>
+            `).join('');
+
+            const saContainer = document.getElementById('examSaContainer');
+            saContainer.innerHTML = saList.map((sa, idx) => `
+                <div class="os-window rounded-2xl p-5 flex flex-col justify-between gap-4 border border-osBorder">
+                    <div class="space-y-2.5">
+                        <h4 class="font-bold text-amber-300 text-sm sm:text-base">${sa.title}</h4>
+                        <p class="text-xs sm:text-sm text-slate-200 whitespace-pre-line leading-relaxed">${sa.prompt}</p>
+                    </div>
+                    <div class="space-y-2.5">
+                        <button onclick="toggleSaSolution('sa-sol-${idx}', this)" class="w-full py-2 px-4 rounded-xl bg-osCard hover:bg-slate-700 text-sky-300 border border-osBorder font-mono text-xs font-bold transition">
+                            ▼ 展開完整參考詳解
+                        </button>
+                        <div id="sa-sol-${idx}" class="hidden bg-osBg border border-emerald-500/30 rounded-xl p-4 text-xs sm:text-sm text-emerald-200 whitespace-pre-line leading-relaxed font-mono">
+                            ${sa.solution}
+                        </div>
+                    </div>
+                </div>
+            `).join('');
+
+            document.getElementById('examScoreBadge').textContent = '進階選擇尚未評分';
+            document.getElementById('examResultMsg').textContent = '作答完 6 題進階選擇題後，點擊交卷核對解析。';
+        }
+
+        function gradeExam() {
+            const mcList = CHAPTER_DATA[currentChapterId].examMcQuestions;
+            let score = 0;
+
+            mcList.forEach((q, idx) => {
+                const chosen = document.querySelector(`input[name="eq-${idx}"]:checked`);
+                const expEl = document.getElementById(`eq-exp-${idx}`);
+                const cardEl = document.getElementById(`eq-card-${idx}`);
+                expEl.classList.remove('hidden');
+
+                if (chosen && Number(chosen.value) === q.answer) {
+                    score++;
+                    cardEl.style.borderColor = 'rgba(16, 185, 129, 0.6)';
+                    expEl.className = 'text-xs sm:text-sm p-3.5 rounded-xl border bg-emerald-500/10 border-emerald-500/40 text-emerald-200';
+                    expEl.innerHTML = `✅ <strong>正確！</strong> ${q.explain}`;
+                } else {
+                    cardEl.style.borderColor = 'rgba(244, 63, 94, 0.6)';
+                    expEl.className = 'text-xs sm:text-sm p-3.5 rounded-xl border bg-rose-500/10 border-rose-500/40 text-rose-200';
+                    expEl.innerHTML = `❌ <strong>正確答案：${q.options[q.answer]}</strong><br>${q.explain}`;
+                }
+            });
+
+            const pct = Math.round((score / mcList.length) * 100);
+            document.getElementById('examScoreBadge').textContent = `進階得分：${score} / ${mcList.length} (${pct}分)`;
+            document.getElementById('examResultMsg').innerHTML = `進階選擇批改完成：<strong class="text-sky-400">答對 ${score} / ${mcList.length} 題（${pct} 分）</strong>，別忘了練習下方 Part B 經典計算題！`;
+            showToast(`課後進階選擇批改完成：${pct} 分！`);
+        }
+
+        function resetExam() {
+            const data = CHAPTER_DATA[currentChapterId];
+            renderExam(data.examMcQuestions, data.examSaQuestions, data.examMcDesc);
+            showToast('已重置課後進階測驗。');
+        }
+
+        function toggleSaSolution(id, btn) {
+            const el = document.getElementById(id);
+            if (!el) return;
+            const isHidden = el.classList.toggle('hidden');
+            btn.textContent = isHidden ? '▼ 展開完整參考詳解' : '▲ 收合參考詳解';
+        }
+
+        /* =========================================================
+           9. 導覽列捲動自動高亮 (ScrollSpy)
+           ========================================================= */
+        const spySectionIds = ['section-notes', 'section-mindmap', 'section-audio', 'section-warmup', 'section-exam'];
+
+        function setActiveNavLink(sectionId) {
+            document.querySelectorAll('.nav-spy-link').forEach(link => {
+                if (link.dataset.section === sectionId) {
+                    link.classList.add('nav-link-active');
+                } else {
+                    link.classList.remove('nav-link-active');
+                }
+            });
+        }
+
+        function updateScrollSpy() {
+            const scrollPos = window.scrollY + 140;
+            const nearBottom = (window.innerHeight + window.scrollY) >= (document.documentElement.scrollHeight - 40);
+
+            if (nearBottom) {
+                setActiveNavLink('section-exam');
+                return;
+            }
+
+            let activeId = spySectionIds[0];
+            for (const id of spySectionIds) {
+                const sec = document.getElementById(id);
+                if (sec && sec.offsetTop <= scrollPos) {
+                    activeId = id;
+                }
+            }
+            setActiveNavLink(activeId);
+        }
+
+        window.addEventListener('scroll', updateScrollSpy, { passive: true });
+        document.querySelectorAll('.nav-spy-link').forEach(link => {
+            link.addEventListener('click', () => setActiveNavLink(link.dataset.section));
+        });
+
+        /* =========================================================
+           10. 初始化執行 (預設載入最新完成的第 5 章)
+           ========================================================= */
+        window.addEventListener('DOMContentLoaded', () => {
+            loadChapter('ch05');
+            updateScrollSpy();
+        });
+    </script>
+</body>
+</html>
