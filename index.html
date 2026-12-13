@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>OS_EDU // 作業系統互動教學網 (Ch.05 - Ch.07)</title>
+    <title>OS_EDU // 作業系統互動教學網 (Ch.04 - Ch.07)</title>
     <!-- 引入 Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
     <!-- 引入 Google Fonts：Inter 與 JetBrains Mono (終端機風格字體) -->
@@ -90,8 +90,8 @@
                         <option value="ch01">Ch.01 作業系統概論 (規劃中)</option>
                         <option value="ch02">Ch.02 行程管理 (規劃中)</option>
                         <option value="ch03">Ch.03 行程同步與死結 (規劃中)</option>
-                        <option value="ch04">Ch.04 記憶體管理 (規劃中)</option>
-                        <option value="ch05" selected>Ch.05 虛擬記憶體 ✅</option>
+                        <option value="ch04" selected>Ch.04 記憶體管理 ✅</option>
+                        <option value="ch05">Ch.05 虛擬記憶體 ✅</option>
                         <option value="ch06">Ch.06 檔案系統管理 ✅</option>
                         <option value="ch07">Ch.07 裝置管理 ✅</option>
                     </select>
@@ -245,8 +245,9 @@
     <!-- ==================== 頁尾 (Footer) ==================== -->
     <footer class="border-t border-osBorder bg-osPanel/80 py-8 mt-12">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-400 font-mono">
-            <div id="footerChapterInfo">115 作業系統互動教學網 // 已整合 Ch.05 ～ Ch.07 (標準模板 v2.2)</div>
+            <div id="footerChapterInfo">115 作業系統互動教學網 // 已整合 Ch.04 ～ Ch.07 (標準模板 v2.3)</div>
             <div class="flex items-center gap-4 flex-wrap">
+                <button onclick="switchChapterQuick('ch04')" class="text-sky-400 hover:underline">Ch.04 記憶體管理</button>
                 <button onclick="switchChapterQuick('ch05')" class="text-sky-400 hover:underline">Ch.05 虛擬記憶體</button>
                 <button onclick="switchChapterQuick('ch06')" class="text-sky-400 hover:underline">Ch.06 檔案系統</button>
                 <button onclick="switchChapterQuick('ch07')" class="text-sky-400 hover:underline">Ch.07 裝置管理</button>
@@ -265,7 +266,7 @@
         /* =========================================================
            0. 狀態管理與系統工具函式
            ========================================================= */
-        let currentChapterId = 'ch05';
+        let currentChapterId = 'ch04';
         let toastTimer = null;
 
         function updateClock() {
@@ -298,9 +299,465 @@
         }
 
         /* =========================================================
-           1. 多章節完整教學資料庫 (Ch.05 + Ch.06 + Ch.07)
+           1. 多章節完整教學資料庫 (Ch.04 + Ch.05 + Ch.06 + Ch.07)
            ========================================================= */
         const CHAPTER_DATA = {
+            /* -------------------- 第 4 章：記憶體管理 -------------------- */
+            ch04: {
+                id: 'ch04',
+                code: 'CH.04',
+                shortTitle: '第 4 章：記憶體管理',
+                terminalPath: 'root@os-kernel:~/chapters/ch04_memory_management.sh',
+                badgeText: 'CHAPTER 04 • MEMORY MANAGEMENT',
+                title: '第 4 章：記憶體管理',
+                description: '任何程式必須載入主記憶體才能被 CPU 直接執行。本章從硬體保護出發，完整剖析 <strong class="text-sky-300">位址繫結與 MMU 重定位</strong>、<strong class="text-sky-300">連續配置（First/Best/Worst-fit）與碎屑問題</strong>、<strong class="text-sky-300">分頁機制與 TLB 有效存取時間（EAT）</strong>，以及 <strong class="text-sky-300">多階/倒置頁表與分段、段頁式架構</strong>。',
+                inventory: [
+                    ['[01] 核心單元重點', '5 大模組', 'text-emerald-400'],
+                    ['[02] 連續配置模擬器', '3 大演算法視覺化', 'text-sky-400'],
+                    ['[03] 互動心智圖', '可展開/收合', 'text-amber-400'],
+                    ['[04] 牛刀小試題庫', '10 題 / 自動計分', 'text-emerald-400'],
+                    ['[05] 課後進階測驗', '選擇 + 計算詳解', 'text-sky-400']
+                ],
+                noteTabs: [
+                    {
+                        id: 'ch04-tab-1',
+                        label: '4-1 位址繫結與 MMU',
+                        html: `
+                            <div class="grid md:grid-cols-2 gap-6">
+                                <div class="bg-osCard/70 border border-osBorder rounded-xl p-5 space-y-3 text-sm text-slate-300">
+                                    <h3 class="text-lg font-bold text-sky-300">記憶體背景與三階段位址繫結</h3>
+                                    <p>CPU 唯一能直接存取的硬體儲存只有<strong class="text-white">主記憶體（RAM）</strong>與<strong class="text-white">暫存器（Registers）</strong>；硬體透過 <code class="text-emerald-300">Base + Limit</code> 暫存器界定合法位址範圍，防止越界存取。</p>
+                                    <div class="space-y-2 text-xs">
+                                        <div class="bg-osBg p-3 rounded-lg border border-osBorder">
+                                            <strong class="text-amber-300">1. 編譯時期 (Compile-Time)：</strong>產生<span class="text-white">絕對程式碼</span>，邏輯位址＝實體位址；若起始位置改變必須重新編譯。
+                                        </div>
+                                        <div class="bg-osBg p-3 rounded-lg border border-osBorder">
+                                            <strong class="text-sky-300">2. 載入時期 (Load-Time)：</strong>產生<span class="text-white">可重定位碼</span>，載入記憶體時才決定實體位址，搬移需重新載入。
+                                        </div>
+                                        <div class="bg-osBg p-3 rounded-lg border border-emerald-500/30">
+                                            <strong class="text-emerald-300">3. 執行時期 (Execution-Time)：</strong>現代 OS 主流！由硬體 <strong class="text-white">MMU（重定位暫存器）</strong>動態加總轉譯，行程執行中可隨時搬移。
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="bg-osCard/70 border border-osBorder rounded-xl p-5 space-y-3 text-sm text-slate-300">
+                                    <h3 class="text-lg font-bold text-emerald-300">MMU 轉譯、動態載入與動態連結</h3>
+                                    <div class="bg-osBg p-3.5 rounded-lg border border-sky-500/30 font-mono text-xs text-slate-200 space-y-1">
+                                        <div class="text-sky-400 font-bold">MMU 動態重定位公式：</div>
+                                        <div>實體位址 = 邏輯位址 + Relocation Register</div>
+                                        <div class="text-slate-400">例：邏輯位址 0x0150 + 基底 0x2000 = 0x2150</div>
+                                    </div>
+                                    <ul class="space-y-2.5 text-xs sm:text-sm">
+                                        <li><strong class="text-white">動態載入（Dynamic Loading）：</strong>常式留置於磁碟，直到被呼叫時才載入記憶體；無須 OS 特別支援，可大幅節省罕用模組記憶體。</li>
+                                        <li><strong class="text-white">靜態連結（Static Linking）：</strong>編譯時將函式庫直接打包進執行檔，檔案龐大且多行程各自佔用一份記憶體。</li>
+                                        <li><strong class="text-white">動態連結（Dynamic Linking / Shared Libraries）：</strong>執行檔僅存一小段 <code class="text-amber-300">Stub</code>，執行時才連結記憶體中的共享函式庫（如 <code class="text-emerald-300">.dll / .so</code>），省空間又方便更新。</li>
+                                    </ul>
+                                </div>
+                            </div>
+                        `
+                    },
+                    {
+                        id: 'ch04-tab-2',
+                        label: '4-2 連續配置與碎屑',
+                        html: `
+                            <div class="space-y-6">
+                                <div class="grid md:grid-cols-2 gap-5 text-sm text-slate-300">
+                                    <div class="bg-osCard/70 border border-osBorder rounded-xl p-4 space-y-2">
+                                        <h4 class="font-bold text-sky-300">內部碎屑 vs. 外部碎屑</h4>
+                                        <ul class="space-y-1.5 text-xs sm:text-sm">
+                                            <li><strong class="text-amber-300">內部碎屑（Internal Fragmentation）：</strong>空間已配置給行程，但行程沒用完（常見於<strong class="text-white">固定分割區</strong>與分頁最後一頁）。</li>
+                                            <li><strong class="text-rose-400">外部碎屑（External Fragmentation）：</strong>總空閒空間足夠，但零散不連續而無法配置（常見於<strong class="text-white">變動分割區</strong>，遵循 <code class="text-sky-300">50-percent rule</code>）。</li>
+                                        </ul>
+                                    </div>
+                                    <div class="bg-osCard/70 border border-osBorder rounded-xl p-4 space-y-2">
+                                        <h4 class="font-bold text-emerald-300">解法：重集（Compaction）與夥伴系統</h4>
+                                        <ul class="space-y-1.5 text-xs sm:text-sm">
+                                            <li><strong class="text-white">重集 / 壓縮（Compaction）：</strong>搬移記憶體中行程使空洞合併成一大塊；<span class="text-amber-300">僅限執行時期繫結</span>才能使用，且搬移成本高。</li>
+                                            <li><strong class="text-white">夥伴系統（Buddy System）：</strong>將記憶體以 2 的冪次方對半切割，釋放時若相鄰 Buddy 也空閒則快速合併（Linux 核心常用）。</li>
+                                        </ul>
+                                    </div>
+                                </div>
+
+                                <!-- 互動式連續記憶體配置演算法模擬器 -->
+                                <div class="bg-osBg border border-sky-500/30 rounded-xl p-5 space-y-4">
+                                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                                        <div>
+                                            <div class="font-mono text-xs text-sky-400">INTERACTIVE SIMULATOR // CONTIGUOUS ALLOCATION</div>
+                                            <h3 class="text-lg font-bold text-white">連續記憶體配置即時模擬器（經典四空洞考題）</h3>
+                                            <p class="text-xs text-slate-400 mt-0.5">初始空洞：<code class="text-sky-300">H1(200KB)、H2(500KB)、H3(300KB)、H4(600KB)</code>｜依序申請：<code class="text-amber-300">P1(210KB) → P2(410KB) → P3(180KB)</code></p>
+                                        </div>
+                                        <div class="font-mono text-right bg-osCard px-3.5 py-2 rounded-lg border border-osBorder shrink-0">
+                                            <div class="text-xs text-slate-400">剩餘總空閒量</div>
+                                            <div id="memFitRemain" class="text-xl font-bold text-emerald-400">800 KB</div>
+                                        </div>
+                                    </div>
+
+                                    <div class="flex flex-wrap gap-2 items-center">
+                                        <span class="text-xs font-mono text-slate-400">切換配置策略：</span>
+                                        <button onclick="runMemFitSim('FIRST')" class="memfit-btn px-3.5 py-1.5 rounded-lg font-mono text-xs font-bold bg-sky-500 text-slate-950" data-algo="FIRST">First-fit (先適法)</button>
+                                        <button onclick="runMemFitSim('BEST')" class="memfit-btn px-3.5 py-1.5 rounded-lg font-mono text-xs font-bold bg-osCard text-slate-300 border border-osBorder hover:border-sky-400" data-algo="BEST">Best-fit (最適法)</button>
+                                        <button onclick="runMemFitSim('WORST')" class="memfit-btn px-3.5 py-1.5 rounded-lg font-mono text-xs font-bold bg-osCard text-slate-300 border border-osBorder hover:border-sky-400" data-algo="WORST">Worst-fit (最不適法)</button>
+                                    </div>
+
+                                    <div id="memFitVisual" class="grid sm:grid-cols-2 lg:grid-cols-4 gap-3"></div>
+                                    <div id="memFitSteps" class="font-mono text-xs text-sky-300 bg-osCard/50 p-3.5 rounded-lg border border-osBorder space-y-1"></div>
+                                    <div id="memFitNote" class="text-xs sm:text-sm text-slate-300 bg-osCard/60 p-3.5 rounded-lg border border-osBorder"></div>
+                                </div>
+                            </div>
+                        `
+                    },
+                    {
+                        id: 'ch04-tab-3',
+                        label: '4-3 分頁機制與 TLB',
+                        html: `
+                            <div class="grid md:grid-cols-2 gap-6">
+                                <div class="bg-osCard/70 border border-osBorder rounded-xl p-5 space-y-3 text-sm text-slate-300">
+                                    <h3 class="text-lg font-bold text-sky-300">分頁（Paging）硬體架構</h3>
+                                    <ul class="space-y-2">
+                                        <li><strong class="text-white">核心觀念：</strong>實體記憶體切成固定大小的 <code class="text-emerald-300">Frame（頁框）</code>，邏輯空間切成同大小的 <code class="text-sky-300">Page（頁面）</code>，徹底<strong class="text-emerald-300">消除外部碎屑</strong>（僅最後一頁平均有 0.5 頁內部碎屑）。</li>
+                                        <li><strong class="text-white">位址拆解：</strong>邏輯位址空間 2ᵐ、頁面大小 2ⁿ → 高 <code class="text-sky-300">m - n</code> bits 為頁碼 <code class="text-white">p</code>，低 <code class="text-amber-300">n</code> bits 為頁位移 <code class="text-white">d</code>（轉譯時 d 不變）。</li>
+                                        <li><strong class="text-white">2-Access Problem：</strong>頁表存在主記憶體（由 PTBR 指向），若無快取，每次存取資料需存取實體記憶體 <strong class="text-rose-400">2 次</strong>（查頁表 + 讀資料）。</li>
+                                    </ul>
+                                </div>
+                                <div class="bg-osCard/70 border border-osBorder rounded-xl p-5 space-y-3 text-sm text-slate-300">
+                                    <h3 class="text-lg font-bold text-emerald-300">TLB 關聯式快取與 EAT 計算</h3>
+                                    <p class="text-xs sm:text-sm"><strong class="text-white">TLB（Translation Lookaside Buffer）</strong>是高速關聯式記憶體，平行比對頁碼快取。若不支援 <code class="text-amber-300">ASID</code>，行程切換時必須清空（Flush）TLB。</p>
+                                    <div class="bg-osBg p-4 rounded-lg border border-emerald-500/30 font-mono text-xs text-slate-200 space-y-1.5">
+                                        <div class="text-emerald-400 font-bold">有效存取時間 (EAT) 公式：</div>
+                                        <div>設 TLB 命中率 = α，TLB 時間 = ε，記憶體時間 = m</div>
+                                        <div class="text-sky-300 font-bold">EAT = α × (ε + m) + (1 - α) × (ε + 2m)</div>
+                                        <div class="text-slate-400">例：α=0.8, ε=20ns, m=100ns → EAT = 0.8(120)+0.2(220) = 140ns</div>
+                                    </div>
+                                </div>
+                            </div>
+                        `
+                    },
+                    {
+                        id: 'ch04-tab-4',
+                        label: '4-4 進階頁表與共享',
+                        html: `
+                            <div class="space-y-5">
+                                <div class="overflow-x-auto rounded-xl border border-osBorder">
+                                    <table class="w-full text-left text-sm">
+                                        <thead class="bg-osCard text-sky-300 font-mono text-xs">
+                                            <tr>
+                                                <th class="p-3">進階頁表架構</th>
+                                                <th class="p-3">設計原理</th>
+                                                <th class="p-3">優點</th>
+                                                <th class="p-3">缺點 / 限制</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody class="divide-y divide-osBorder text-slate-300 text-xs sm:text-sm">
+                                            <tr>
+                                                <td class="p-3 font-bold text-sky-300">階層式 / 兩階分頁<br><span class="font-mono text-[11px] text-slate-400">Hierarchical Paging</span></td>
+                                                <td class="p-3">對頁表本身再分頁（外層 + 內層）</td>
+                                                <td class="p-3 text-emerald-300">小行程免配置整張 4MB 頁表，極省記憶體</td>
+                                                <td class="p-3 text-rose-400">TLB Miss 時需存取 3 次（甚至更多次）記憶體</td>
+                                            </tr>
+                                            <tr>
+                                                <td class="p-3 font-bold text-amber-300">雜湊頁表<br><span class="font-mono text-[11px] text-slate-400">Hashed Page Table</span></td>
+                                                <td class="p-3">將虛擬頁碼雜湊後用鏈結串列處理碰撞</td>
+                                                <td class="p-3 text-emerald-300">適合稀疏的 64-bit 龐大位址空間</td>
+                                                <td class="p-3">碰撞過多時需線性遍歷鏈結</td>
+                                            </tr>
+                                            <tr>
+                                                <td class="p-3 font-bold text-emerald-300">倒置頁表<br><span class="font-mono text-[11px] text-slate-400">Inverted Page Table</span></td>
+                                                <td class="p-3">全系統僅一張，以實體 Frame 為索引存 <code class="text-white">(PID, p)</code></td>
+                                                <td class="p-3 text-emerald-300">空間僅與實體 RAM 成正比，開銷極小</td>
+                                                <td class="p-3 text-rose-400">搜尋較慢（須配 Hash），且難以支援共用記憶體</td>
+                                            </tr>
+                                        </tbody>
+                                    </table>
+                                </div>
+                                <div class="bg-osCard/70 border border-osBorder rounded-xl p-4 text-xs sm:text-sm text-slate-300">
+                                    <strong class="text-sky-300">頁表保護與共享頁面（Shared Pages）：</strong>每個頁表項目附有 Valid-Invalid Bit 與讀寫權限位元；<strong class="text-white">可重入程式碼（Reentrant / Pure Code）</strong>為唯讀程式碼，多個行程可讓各自頁表指向相同的實體 Frame（且須位於相同邏輯位址），共享程式碼而保有獨立資料頁。
+                                </div>
+                            </div>
+                        `
+                    },
+                    {
+                        id: 'ch04-tab-5',
+                        label: '4-5 分段、段頁式與置換',
+                        html: `
+                            <div class="grid md:grid-cols-2 gap-6 text-sm text-slate-300">
+                                <div class="bg-osCard/70 border border-osBorder rounded-xl p-5 space-y-3">
+                                    <h3 class="text-lg font-bold text-sky-300">分段（Segmentation）機制</h3>
+                                    <ul class="space-y-2 text-xs sm:text-sm">
+                                        <li><strong class="text-white">使用者視角：</strong>將程式依邏輯模組切割（如 Main、Function、Stack、Array），邏輯位址為二維 <code class="text-sky-300">(段號 s, 段內位移 d)</code>。</li>
+                                        <li><strong class="text-white">段表（Segment Table）：</strong>記錄每段的 <code class="text-emerald-300">Base（起始位址）</code> 與 <code class="text-amber-300">Limit（段長度）</code>。</li>
+                                        <li><strong class="text-rose-400">邊界檢查（必考！）：</strong>硬體檢查 <code class="text-white">d &lt; Limit</code> 才合法（實體位址 = Base + d）；若 <code class="text-rose-300">d ≥ Limit</code> 立即引發 <strong class="text-rose-300">Address Trap</strong>！</li>
+                                        <li><strong class="text-white">缺點：</strong>各段長度不一，配置於實體記憶體時仍會產生<span class="text-amber-300">外部碎屑</span>。</li>
+                                    </ul>
+                                </div>
+                                <div class="bg-osCard/70 border border-osBorder rounded-xl p-5 space-y-3">
+                                    <h3 class="text-lg font-bold text-emerald-300">段頁式架構與置換（Swapping）</h3>
+                                    <div class="bg-osBg p-3.5 rounded-lg border border-emerald-500/30 font-mono text-xs text-slate-200 space-y-1">
+                                        <div class="text-emerald-400 font-bold">段頁式 (Segmentation with Paging) 轉譯：</div>
+                                        <div>邏輯位址：(段號 s, 頁號 p, 頁位移 d)</div>
+                                        <div>1. 用 s 查段表 → 取得該段專屬的「頁表基底位址」</div>
+                                        <div>2. 用 p 查該頁表 → 取得實體 Frame f</div>
+                                        <div>3. 結合頁內位移 d → 實體位址 (f, d)</div>
+                                    </div>
+                                    <ul class="space-y-1.5 text-xs sm:text-sm">
+                                        <li><strong class="text-white">段頁式特性：</strong>兼具邏輯保護與零外部碎屑；但<span class="text-amber-300">每個段的最後一頁</span>都可能產生內部碎屑。</li>
+                                        <li><strong class="text-white">置換（Swapping）：</strong>記憶體不足時將暫時不執行的行程整個換出（Swap-out）至磁碟 Backing Store，待排程輪到時再換入（Swap-in）。</li>
+                                    </ul>
+                                </div>
+                            </div>
+                        `
+                    }
+                ],
+                scenarioCards: [
+                    {
+                        tag: '4-1 記憶體背景',
+                        title: '🍳 廚師的砧板：CPU 能直接從硬碟執行程式嗎？',
+                        question: '如果食材與調味料放在隔壁大樓的倉庫（硬碟），廚師每次切菜都要搭電梯去拿，菜絕對做不出來。請問 CPU 唯一能直接存取與執行指令的硬體儲存是什麼？',
+                        answer: '只有主記憶體（RAM）與暫存器（Registers）',
+                        explain: '硬碟或 SSD 上的程式與資料，CPU 無法直接執行，必須先載入主記憶體中，這也是作業系統必須做好記憶體管理的根本原因。'
+                    },
+                    {
+                        tag: '4-1 位址繫結',
+                        title: '🪑 水泥名牌 vs. 共享辦公室 Hot-Desking',
+                        question: '蓋大樓時把名字刻死在座位上（編譯時）、報到才劃固定位（載入時）、跟每天刷卡隨時可換位（執行時），哪一種能讓行程在執行中隨時搬移記憶體位置？',
+                        answer: '執行時期繫結（Execution-Time Binding）',
+                        explain: '靠硬體 MMU 的重定位暫存器在每次存取時動態加上基底位址，因此行程可以隨時進行 Compaction 或 Swapping 而不必重編！'
+                    },
+                    {
+                        tag: '4-2 & 4-3 碎屑與分頁',
+                        title: '🍽️ 餐廳空位夠卻坐不下 vs. 拆成單人座',
+                        question: '餐廳裡還有 6 個空位但分散在不同桌，導致 4 人家庭坐不下（外部碎屑）。分頁機制（Paging）是如何像「標準化單人座」一樣徹底消除這個問題的？',
+                        answer: '把邏輯與實體切成完全同大小的 Page 與 Frame',
+                        explain: '只要空間單位完全一致，任何空閒的 Frame 都能放任意 Page，完全不需要連續實體空間，因此徹底消除了外部碎屑！'
+                    },
+                    {
+                        tag: '4-3 TLB 快取',
+                        title: '📖 翻兩次字典 vs. 手邊便利貼（TLB）',
+                        question: '沒有 TLB 時，CPU 讀一個資料得先查記憶體裡的頁表、再讀資料（2-access problem）。加上高速硬體快取 TLB 後，命中時只要存取主記憶體幾次？',
+                        answer: '只需要存取主記憶體 1 次！',
+                        explain: 'TLB 是高速關聯式記憶體，命中（TLB Hit）就能直接拿到 Frame 編號，省下查頁表的那次主記憶體存取，大幅降低 EAT！'
+                    }
+                ],
+                mindmap: {
+                    title: '第 4 章 記憶體管理 (Memory Management)',
+                    badge: 'ROOT',
+                    children: [
+                        {
+                            title: '4-1 背景、位址繫結與連結',
+                            badge: 'BIND',
+                            children: [
+                                { title: 'CPU 僅能直存 RAM 與暫存器；Base / Limit 硬體保護防越界' },
+                                { title: '三階段繫結：Compile-time (絕對碼) → Load-time (重定位碼) → Execution-time (MMU 動態轉譯)' },
+                                { title: 'Dynamic Loading (呼叫才載入) vs. Dynamic Linking (Stub 連結 DLL / .so 共享函式庫)' }
+                            ]
+                        },
+                        {
+                            title: '4-2 連續記憶體配置與碎屑',
+                            badge: 'CONTIG',
+                            children: [
+                                { title: '固定分割區 → 內部碎屑｜變動分割區 → 外部碎屑 (50-percent rule)' },
+                                { title: '配置策略：First-fit (快且佳)、Next-fit、Best-fit (最小剩餘洞)、Worst-fit (效果最差)' },
+                                { title: '改善外部碎屑：Compaction (僅限執行時期繫結) 與 Buddy System (2 的冪次切割合併)' }
+                            ]
+                        },
+                        {
+                            title: '4-3 分頁機制與 TLB 快取',
+                            badge: 'PAGING',
+                            children: [
+                                { title: '邏輯 Page (p, d) ↔ 實體 Frame (f, d)；徹底消除外部碎屑，最後一頁平均 0.5 頁內部碎屑' },
+                                { title: '無 TLB 為 2-access problem；TLB 平行比對加速，無 ASID 切換行程須 Flush' },
+                                { title: '有效存取時間 EAT = α(ε + m) + (1 - α)(ε + 2m)' }
+                            ]
+                        },
+                        {
+                            title: '4-4 進階頁表結構與共享',
+                            badge: 'TABLE',
+                            children: [
+                                { title: '兩階/多階分頁表 (省空間但 TLB Miss 存取次數變多)｜雜湊頁表 (適合 64-bit)' },
+                                { title: '倒置頁表 (全系統一張，以 Frame 存 PID+p；極省空間但難支援共用記憶體)' },
+                                { title: '共享頁面：Reentrant Code (唯讀純碼) 跨行程共用同一實體 Frame' }
+                            ]
+                        },
+                        {
+                            title: '4-5 分段、段頁式與置換',
+                            badge: 'SEG',
+                            children: [
+                                { title: '分段 (s, d)：符合使用者模組視角，檢查 d < Limit 合法，d ≥ Limit 觸發 Address Trap' },
+                                { title: '段頁式 (s, p, d)：查段表得頁表 → 查頁表得 Frame → 加 d；零外部碎屑，每段尾頁有內部碎屑' },
+                                { title: 'Swapping：行程於主記憶體與磁碟 Backing Store 間整體換入/換出' }
+                            ]
+                        }
+                    ]
+                },
+                audio: {
+                    ep: 'OS PODCAST // EP.04',
+                    title: '第 4 章 記憶體管理：雙人對談語音導讀',
+                    filename: 'ch04_audio.m4a',
+                    showNotes: [
+                        '從編譯時期、載入時期到執行時期：MMU 如何讓程式在記憶體中「邊跑邊搬家」？',
+                        'First-fit、Best-fit、Worst-fit 大比較，一次搞懂內部碎屑與外部碎屑的差別！',
+                        '分頁機制如何消滅外部碎屑？揭開 TLB 關聯式快取與 EAT 有效存取時間的加速魔法。',
+                        '多階頁表、倒置頁表、分段與段頁式架構：現代 64 位元作業系統如何兼顧保護與省空間？'
+                    ]
+                },
+                warmupQuestions: [
+                    {
+                        type: '是非題',
+                        q: 'CPU 唯一能夠直接存取與執行指令的硬體儲存裝置只有主記憶體（RAM）與 CPU 內部的暫存器（Registers）。',
+                        options: ['O (正確)', 'X (錯誤)'],
+                        answer: 0,
+                        explain: '硬碟或 SSD 等輔助儲存裝置中的程式與資料，必須先載入主記憶體中，CPU 才能直接定址與執行。'
+                    },
+                    {
+                        type: '是非題',
+                        q: '在執行階段位址繫結（Execution-Time Binding）中，邏輯位址轉譯為實體位址是由硬體 MMU 的重定位暫存器（Relocation Register）動態加總完成的。',
+                        options: ['O (正確)', 'X (錯誤)'],
+                        answer: 0,
+                        explain: '程式執行時發出邏輯位址，硬體 MMU 自動將其加上重定位暫存器的基底位址得到實體位址，因此程式在記憶體中搬移位置也不需要重新編譯。'
+                    },
+                    {
+                        type: '是非題',
+                        q: '固定長度分割區（Fixed Partition Allocation）的主要缺點是容易產生嚴重的「外部碎屑（External Fragmentation）」。',
+                        options: ['O (正確)', 'X (錯誤)'],
+                        answer: 1,
+                        explain: '固定分割區大小預先固定，行程大小小於分割區時，未使用的空間落在分割區內部，產生的是「內部碎屑（Internal Fragmentation）」；變動長度分割區才會產生外部碎屑。'
+                    },
+                    {
+                        type: '是非題',
+                        q: '分頁機制（Paging）將實體記憶體切割為頁框（Frame），將邏輯記憶體切割為頁面（Page），徹底消除了外部碎屑。',
+                        options: ['O (正確)', 'X (錯誤)'],
+                        answer: 0,
+                        explain: '頁面與頁框大小完全一致，任何空閒的 Frame 都可以容納任意 Page，不需要連續的實體空間，因此完全消除了外部碎屑（但最後一個頁面仍可能有內部碎屑）。'
+                    },
+                    {
+                        type: '是非題',
+                        q: '分段機制（Segmentation）中，若 CPU 發出的邏輯位址其段內位移（Offset d）大於等於段表中的界限值（Limit），硬體會直接將其自動截斷並繼續執行。',
+                        options: ['O (正確)', 'X (錯誤)'],
+                        answer: 1,
+                        explain: '段內位移必須嚴格小於 Limit（d < Limit）。若 d ≥ Limit 代表越界非法存取，硬體會立刻觸發定址錯誤例外中斷（Address Trap），由作業系統終止該行程。'
+                    },
+                    {
+                        type: '選擇題',
+                        q: '在連續記憶體配置的動態分配策略中，哪一種演算法會「搜尋整個可用空間串列，並挑選出最小且放得下的空洞（Hole）」來配置？',
+                        options: ['(A) 先適法（First-fit）', '(B) 最適法（Best-fit）', '(C) 最不適法（Worst-fit）', '(D) 次適法（Next-fit）'],
+                        answer: 1,
+                        explain: 'Best-fit 挑選能容納該行程且容量最小的空洞，產生的剩餘碎片最小；Worst-fit 則是挑選最大的空洞。'
+                    },
+                    {
+                        type: '選擇題',
+                        q: '關於「動態連結（Dynamic Linking）」機制的特點，下列敘述何者正確？',
+                        options: [
+                            '(A) 編譯時將所有函式庫的二進位程式碼直接複製打包進可執行檔中',
+                            '(B) 利用一小段 Stub 程式碼，直到執行時才載入並連結記憶體中的共享函式庫（如 DLL / .so）',
+                            '(C) 產生的可執行檔檔案體積最大',
+                            '(D) 完全不需要作業系統核心的任何支援'
+                        ],
+                        answer: 1,
+                        explain: '動態連結利用 Stub 在執行時確認共享函式庫是否已在記憶體中，允許多個行程共用同一份記憶體程式碼，節省主記憶體與磁碟空間。'
+                    },
+                    {
+                        type: '選擇題',
+                        q: '在分頁機制中，若沒有配置快取暫存器（TLB），CPU 每次執行一次記憶體的資料讀寫指令，實際上需要存取實體記憶體幾次？',
+                        options: ['(A) 1 次', '(B) 2 次', '(C) 3 次', '(D) 4 次'],
+                        answer: 1,
+                        explain: '第一次存取位於記憶體中的分頁表（Page Table）取得 Frame 號碼，第二次才是真正讀寫目標資料（即 2-access problem）。'
+                    },
+                    {
+                        type: '選擇題',
+                        q: '轉譯後備緩衝區（TLB）是一種高速關聯式記憶體（Associative Memory），它的主要功用為何？',
+                        options: [
+                            '(A) 取代實體硬碟來永久儲存程式檔案',
+                            '(B) 作為頁表項目的硬體高速快取，大幅縮短位址轉譯的平均存取時間',
+                            '(C) 消除行程最後一個頁面的內部碎屑',
+                            '(D) 負責將整份行程從主記憶體置換到磁碟'
+                        ],
+                        answer: 1,
+                        explain: 'TLB 快取最常使用的「Page 號碼 → Frame 號碼」對應，若命中（TLB Hit）便可略過記憶體頁表查詢，直接存取實體位址。'
+                    },
+                    {
+                        type: '選擇題',
+                        q: '在結合分段與分頁的「段頁式記憶體管理（Segmentation with Paging）」架構下，CPU 產生的邏輯位址格式為 (s, p, d)，其硬體轉譯的順序為何？',
+                        options: [
+                            '(A) 先用段號 s 查段表找到頁表位址，再用頁號 p 查頁表找到實體框頁（Frame），最後加上位移 d',
+                            '(B) 先用頁號 p 查頁表找到 Frame，再將 Frame 加到段號 s',
+                            '(C) 同時將 s 與 p 相加後直接當作實體位址',
+                            '(D) 先查 TLB，若未命中則直接引發 Page Fault'
+                        ],
+                        answer: 0,
+                        explain: '段頁式架構中，每個段（Segment）各自擁有一張頁表。轉譯時先透過段號 s 查段表取得該段之分頁表基底位址，再用頁號 p 查頁表取得實體 Frame，最後拼接頁內位移 d 形成實體位址。'
+                    }
+                ],
+                examMcDesc: '精選自期中練習題庫：涵蓋 MMU 計算、TLB EAT、兩階分頁與分段/段頁式位址轉譯',
+                examMcQuestions: [
+                    {
+                        q: '在記憶體管理單元（MMU）採用重定位暫存器（Relocation Register）的架構下，若 Relocation Register 的數值為 0x2000，當 CPU 發出邏輯位址 0x0150 時，轉譯後的實體位址為何？',
+                        options: ['(A) 0x0150', '(B) 0x1EB0', '(C) 0x2150', '(D) 0x2000'],
+                        answer: 2,
+                        explain: '實體位址 = 邏輯位址 + 重定位暫存器 = 0x0150 + 0x2000 = 0x2150。'
+                    },
+                    {
+                        q: '假設 TLB 存取時間為 20 ns，實體記憶體存取時間為 100 ns。當 TLB 命中率（Hit Ratio）為 80% 時，有效的記憶體存取時間（EAT）為多少？',
+                        options: ['(A) 120 ns', '(B) 140 ns', '(C) 150 ns', '(D) 220 ns'],
+                        answer: 1,
+                        explain: 'EAT = 0.8 × (20 + 100) + (1 - 0.8) × (20 + 100 + 100) = 0.8 × 120 + 0.2 × 220 = 96 + 44 = 140 ns。'
+                    },
+                    {
+                        q: '在 32 位元邏輯位址空間、Page Size 為 4KB (2¹²) 的系統中採用兩階分頁（Two-Level Paging）。當發生的存取未命中 TLB（TLB Miss）時，CPU 完成一次資料讀取共需要存取幾次實體記憶體？',
+                        options: ['(A) 1 次', '(B) 2 次', '(C) 3 次', '(D) 4 次'],
+                        answer: 2,
+                        explain: '第一次存取外層頁表，第二次存取內層頁表，第三次讀取目標資料，共 3 次實體記憶體存取。'
+                    },
+                    {
+                        q: '考慮分段表：Segment 0 (Limit: 512, Base: 512); Segment 1 (Limit: 64, Base: 2048); Segment 2 (Limit: 128, Base: 2560)。若 CPU 發出邏輯位址 (1, 64)，其轉譯結果為何？',
+                        options: ['(A) 2112', '(B) 2048', '(C) 2560', '(D) 發生定址錯誤例外中斷 (Address Trap Exception)'],
+                        answer: 3,
+                        explain: '段號 1 之 Limit = 64。檢查位移 d = 64 ≥ Limit (64)，超出合法邊界（0～63），故立刻觸發 Address Trap。'
+                    },
+                    {
+                        q: '在某 64 位元段頁式系統中，若一個行程最多可以有 32 個分段，每段最多有 256 個分頁，每頁大小為 8KB (2¹³ Bytes)，則邏輯位址中「段號」、「頁號」與「頁位移量」分別佔用多少 Bits？',
+                        options: [
+                            '(A) 段號 5 bits, 頁號 8 bits, 位移量 13 bits',
+                            '(B) 段號 6 bits, 頁號 8 bits, 位移量 13 bits',
+                            '(C) 段號 5 bits, 頁號 10 bits, 位移量 12 bits',
+                            '(D) 段號 32 bits, 頁號 16 bits, 位移量 16 bits'
+                        ],
+                        answer: 0,
+                        explain: '32 = 2⁵ → 段號 5 bits；256 = 2⁸ → 頁號 8 bits；8KB = 2¹³ Bytes → 頁位移量 13 bits。'
+                    },
+                    {
+                        q: '倒置頁表（Inverted Page Table）的主要優點與缺點分別為何？',
+                        options: [
+                            '(A) 優點為搜尋極快；缺點為耗費巨量頁表記憶體',
+                            '(B) 優點為大幅減少頁表記憶體空間；缺點為每次存取需搜尋實體 Frame 表且難以支援共用記憶體',
+                            '(C) 優點為徹底消除內部碎屑；缺點為不支援 64 位元系統',
+                            '(D) 優點為不需要任何硬體 MMU 支援'
+                        ],
+                        answer: 1,
+                        explain: '倒置頁表全系統僅有一份（項目數＝實體 Frame 數），極省記憶體；但搜尋耗時且單一 Frame 無法直接對應多個 PID，故共用記憶體實作困難。'
+                    }
+                ],
+                examSaQuestions: [
+                    {
+                        title: '【經典計算題 1】連續記憶體配置演算法（First / Best / Worst Fit）',
+                        prompt: '實體記憶體目前有四個連續空洞（由低到高）：200KB、500KB、300KB、600KB。依序有三個新行程申請：P1 (210KB)、P2 (410KB)、P3 (180KB)。\n請分別寫出 (1) First-fit、(2) Best-fit、(3) Worst-fit 各行程分配到的空洞與剩餘空間。',
+                        solution: '(1) First-fit (先適法)：\n• P1 (210KB) → 500KB（剩 290KB）\n• P2 (410KB) → 600KB（剩 190KB）\n• P3 (180KB) → 200KB（剩 20KB）\n\n(2) Best-fit (最適法)：\n• P1 (210KB) → 300KB（剩 90KB）\n• P2 (410KB) → 500KB（剩 90KB）\n• P3 (180KB) → 200KB（剩 20KB）\n\n(3) Worst-fit (最不適法)：\n• P1 (210KB) → 600KB（剩 390KB）\n• P2 (410KB) → 500KB（剩 90KB）\n• P3 (180KB) → 390KB（剩 210KB）\n（可回到上方「4-2 連續配置模擬器」直接視覺化核對！）'
+                    },
+                    {
+                        title: '【分頁轉譯題 2】分頁位址拆解與實體位址計算',
+                        prompt: '某分頁系統 Page Size 為 1KB (1024 Bytes)。行程 A 的頁表如下：Page 0 → Frame 5、Page 1 → Frame 2、Page 2 → Frame 8、Page 3 → Frame 3。\n請計算下列邏輯位址對應的實體位址：(1) 邏輯位址 1500  (2) 邏輯位址 2500。',
+                        solution: '(1) 邏輯位址 1500：\n• p = floor(1500 / 1024) = 1，d = 1500 mod 1024 = 476。\n• 查頁表 Page 1 → Frame 2 (f = 2)。\n• 實體位址 = 2 × 1024 + 476 = 2524。\n\n(2) 邏輯位址 2500：\n• p = floor(2500 / 1024) = 2，d = 2500 mod 1024 = 452。\n• 查頁表 Page 2 → Frame 8 (f = 8)。\n• 實體位址 = 8 × 1024 + 452 = 8644。'
+                    },
+                    {
+                        title: '【效能推導題 3】TLB 有效存取時間（EAT）與命中率反推',
+                        prompt: '某分頁系統存取記憶體需 100 ns，加入存取時間為 15 ns 的 TLB 快取。\n(1) 若 TLB 命中率為 90%，請計算有效記憶體存取時間（EAT）。\n(2) 若希望將 EAT 控制在 125 ns 以內，TLB 命中率至少需達多少？',
+                        solution: '(1) 命中率 90% 時：\n• EAT = 0.9 × (15 + 100) + 0.1 × (15 + 100 + 100)\n• EAT = 0.9 × 115 + 0.1 × 215 = 103.5 + 21.5 = 125 ns。\n\n(2) 反推命中率 α：\n• α × 115 + (1 - α) × 215 ≤ 125\n• 215 - 100α ≤ 125  →  100α ≥ 90  →  α ≥ 0.9（90%）。'
+                    },
+                    {
+                        title: '【進階演算題 4】Buddy System（夥伴系統）切割與合併追蹤',
+                        prompt: '系統擁有 1MB (1024KB) 實體記憶體，採用 Buddy System 管理。請追蹤以下順序後的最終記憶體分佈：\n請求 A (500KB) → 請求 B (200KB) → 請求 C (50KB) → 釋放 A → 請求 D (100KB) → 釋放 C。',
+                        solution: '• 請求 A (500KB)：需 512KB → 1024 切半，[0, 512K) 給 A，剩 512K。\n• 請求 B (200KB)：需 256KB → 後半 512 切半，[512K, 768K) 給 B，剩 256K。\n• 請求 C (50KB)：需 64KB → 256 切兩半 128，前 128 再切 64，[768K, 832K) 給 C；剩 64K [832K, 896K) 與 128K [896K, 1024K)。\n• 釋放 A：[0, 512K) 變 512KB 空閒。\n• 請求 D (100KB)：需 128KB → 直接配給現有 128KB [896K, 1024K)。\n• 釋放 C：[768K, 832K) 與相鄰 Buddy [832K, 896K) 合併為 128KB 空閒！\n▶ 最終分佈：[512KB 空閒] [B: 256KB] [128KB 空閒] [D: 128KB]。'
+                    }
+                ]
+            },
+
             /* -------------------- 第 5 章：虛擬記憶體 -------------------- */
             ch05: {
                 id: 'ch05',
@@ -1646,7 +2103,7 @@
                 loadChapter(val);
             } else {
                 const label = selectEl.options[selectEl.selectedIndex].text;
-                showToast(`「${label}」將於後續套用本模板建置！目前可自由切換 Ch.05、Ch.06 與 Ch.07。`);
+                showToast(`「${label}」將於後續套用本模板建置！目前可自由切換 Ch.04 ～ Ch.07。`);
                 selectEl.value = currentChapterId;
             }
         }
@@ -1725,6 +2182,7 @@
             renderExam(data.examMcQuestions, data.examSaQuestions, data.examMcDesc);
 
             // 7. 初始化對應章節模擬器（若在第一個分頁則直接跑）
+            if (chId === 'ch04') runMemFitSim('FIRST');
             if (chId === 'ch05') runPageSim('FIFO');
             if (chId === 'ch06') runInodeSim(30);
             if (chId === 'ch07') runDiskSim('FCFS');
@@ -1748,13 +2206,109 @@
                 activeBtn.className = 'note-tab-btn px-4 py-2.5 rounded-xl text-sm font-bold bg-sky-500 text-slate-950 transition';
             }
 
+            if (tabId === 'ch04-tab-2') runMemFitSim('FIRST');
             if (tabId === 'ch05-tab-2') runPageSim('FIFO');
             if (tabId === 'ch06-tab-4') runInodeSim(30);
             if (tabId === 'ch07-tab-3') runDiskSim('FCFS');
         }
 
         /* =========================================================
-           3. 生活化翻卡、互動心智圖、語音播放器渲染
+           4. Ch.04 互動模擬器：連續記憶體配置 (First / Best / Worst Fit)
+           ========================================================= */
+        function runMemFitSim(algo) {
+            const visual = document.getElementById('memFitVisual');
+            if (!visual) return;
+
+            document.querySelectorAll('.memfit-btn').forEach(btn => {
+                if (btn.dataset.algo === algo) {
+                    btn.className = 'memfit-btn px-3.5 py-1.5 rounded-lg font-mono text-xs font-bold bg-sky-500 text-slate-950';
+                } else {
+                    btn.className = 'memfit-btn px-3.5 py-1.5 rounded-lg font-mono text-xs font-bold bg-osCard text-slate-300 border border-osBorder hover:border-sky-400';
+                }
+            });
+
+            const holes = [
+                { id: 'H1', total: 200, free: 200, procs: [] },
+                { id: 'H2', total: 500, free: 500, procs: [] },
+                { id: 'H3', total: 300, free: 300, procs: [] },
+                { id: 'H4', total: 600, free: 600, procs: [] }
+            ];
+            const requests = [
+                { name: 'P1', size: 210, color: 'bg-sky-500 text-slate-950' },
+                { name: 'P2', size: 410, color: 'bg-emerald-500 text-slate-950' },
+                { name: 'P3', size: 180, color: 'bg-amber-400 text-slate-950' }
+            ];
+
+            const logs = [];
+            requests.forEach(req => {
+                let targetIdx = -1;
+                if (algo === 'FIRST') {
+                    targetIdx = holes.findIndex(h => h.free >= req.size);
+                } else if (algo === 'BEST') {
+                    let minFree = Infinity;
+                    holes.forEach((h, idx) => {
+                        if (h.free >= req.size && h.free < minFree) {
+                            minFree = h.free;
+                            targetIdx = idx;
+                        }
+                    });
+                } else if (algo === 'WORST') {
+                    let maxFree = -1;
+                    holes.forEach((h, idx) => {
+                        if (h.free >= req.size && h.free > maxFree) {
+                            maxFree = h.free;
+                            targetIdx = idx;
+                        }
+                    });
+                }
+
+                if (targetIdx !== -1) {
+                    const h = holes[targetIdx];
+                    const before = h.free;
+                    h.free -= req.size;
+                    h.procs.push(req);
+                    logs.push(`▸ ${req.name} (${req.size}KB) → 配置至 ${h.id} (原空閒 ${before}KB，剩餘 ${h.free}KB)`);
+                } else {
+                    logs.push(`▸ ${req.name} (${req.size}KB) → ❌ 配置失敗（發生外部碎屑）`);
+                }
+            });
+
+            const totalRemain = holes.reduce((acc, h) => acc + h.free, 0);
+            const remainEl = document.getElementById('memFitRemain');
+            if (remainEl) remainEl.textContent = `${totalRemain} KB`;
+
+            visual.innerHTML = holes.map(h => `
+                <div class="bg-osCard/70 border border-osBorder rounded-xl p-3.5 space-y-2.5 font-mono text-xs">
+                    <div class="flex items-center justify-between border-b border-osBorder pb-1.5">
+                        <span class="font-bold text-white">${h.id} (${h.total}KB)</span>
+                        <span class="${h.free > 0 ? 'text-emerald-400' : 'text-slate-400'}">剩 ${h.free}KB</span>
+                    </div>
+                    <div class="w-full h-8 bg-osBg rounded-lg overflow-hidden flex border border-osBorder">
+                        ${h.procs.map(p => `
+                            <div style="width:${(p.size / h.total) * 100}%" class="${p.color} font-bold flex items-center justify-center text-[10px] truncate px-1" title="${p.name}: ${p.size}KB">${p.name}</div>
+                        `).join('')}
+                        ${h.free > 0 ? `<div style="width:${(h.free / h.total) * 100}%" class="bg-slate-800/80 text-slate-400 flex items-center justify-center text-[10px]">空</div>` : ''}
+                    </div>
+                    <div class="text-[11px] text-slate-400">
+                        ${h.procs.length ? '已入駐：' + h.procs.map(p => `${p.name}(${p.size}K)`).join(' + ') : '目前完全空閒'}
+                    </div>
+                </div>
+            `).join('');
+
+            const stepsEl = document.getElementById('memFitSteps');
+            if (stepsEl) stepsEl.innerHTML = logs.map(l => `<div>${l}</div>`).join('');
+
+            const notes = {
+                FIRST: '⚡ <strong>First-fit（先適法）：</strong>從低位址找到第一個夠大的空洞就立即配置，搜尋速度最快，且實務上空間利用率與 Best-fit 相當接近！',
+                BEST: '🎯 <strong>Best-fit（最適法）：</strong>掃描所有空洞挑選最小且放得下者（本題留下 H4 完整 600KB 大空間！），但長期運作容易產生許多微小難用的碎片。',
+                WORST: '⚠️ <strong>Worst-fit（最不適法）：</strong>每次挑選最大的空洞（先拆了 600KB 與 500KB），會快速破壞大型連續空間，實驗證實整體表現通常最差。'
+            };
+            const noteEl = document.getElementById('memFitNote');
+            if (noteEl) noteEl.innerHTML = notes[algo];
+        }
+
+        /* =========================================================
+           4-B. Ch.05 互動模擬器：分頁替換演算法 (FIFO / LRU / OPT)
            ========================================================= */
         function renderScenarioCards(cards) {
             const grid = document.getElementById('scenarioCardsGrid');
@@ -2349,10 +2903,10 @@
         });
 
         /* =========================================================
-           10. 初始化執行 (預設載入最新完成的第 5 章)
+           10. 初始化執行 (預設載入最新完成的第 4 章)
            ========================================================= */
         window.addEventListener('DOMContentLoaded', () => {
-            loadChapter('ch05');
+            loadChapter('ch04');
             updateScrollSpy();
         });
     </script>
